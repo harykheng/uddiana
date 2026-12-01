@@ -599,8 +599,11 @@
 
   const handleSearch = debounce(() => reloadInvoiceList(), 350);
 
+  let currentAdminName = 'admin';   // dipakai catatan otomatis ganti customer
+
   async function init() {
     const auth = await requireAdmin(); if (!auth) return;
+    currentAdminName = auth.profile?.name || auth.profile?.email || 'admin';
     document.getElementById('inv-date').value = todayISO();
     document.getElementById('pay-date').value  = todayISO();
     await Promise.all([loadProducts(), loadCustomers(), loadSales(), loadInvoices(), loadDiscountRules(), loadCompanyPhone()]);
@@ -2511,7 +2514,15 @@
     // Dulu stok ditimpa angka absolut hasil baca beberapa saat sebelumnya (penjualan lain
     // yang menyelip ikut hilang) dan dicatat 'adjustment' tanpa nomor faktur.
     const editPaymentTerm = document.getElementById('edit-inv-payment-term').value;
-    const editNotes = document.getElementById('edit-inv-notes').value.trim() || null;
+    let editNotes = document.getElementById('edit-inv-notes').value.trim() || null;
+    if (custHeader.customer_id) {
+      // Jejak audit ganti customer: edit_invoice() tidak mencatat perubahan header,
+      // jadi tanpa baris ini tidak ketahuan siapa/kapan/dari toko mana faktur dipindah.
+      const waktu = new Date().toLocaleString('id-ID', { day:'numeric', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit' });
+      const jejak = `[Customer diganti dari ${namaCustomerToko(inv.customer_name, inv.store_name) || '—'} → ` +
+        `${namaCustomerToko(custHeader.customer_name, custHeader.store_name)} oleh ${currentAdminName}, ${waktu}]`;
+      editNotes = editNotes ? `${editNotes}\n${jejak}` : jejak;
+    }
     const header = { total, subtotal: total, payment_term: editPaymentTerm, notes: editNotes, ...custHeader };
     const editSalesSel = document.getElementById('edit-inv-sales');
     // '__keep__' = sales lama tidak dikenali di daftar → biarkan sales_name/created_by_id apa adanya
