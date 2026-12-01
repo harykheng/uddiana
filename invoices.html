@@ -227,7 +227,7 @@
         <div class="form-row" style="margin-bottom:10px">
           <div class="form-group mb-0">
             <label>Pilih Customer</label>
-            <select id="inv-customer-select" onchange="onCustomerSelect()">
+            <select id="inv-customer-select">
               <option value="">— Ketik manual / pilih customer —</option>
             </select>
           </div>
@@ -236,6 +236,7 @@
             <input type="text" id="inv-store-name" placeholder="Nama toko">
           </div>
         </div>
+        <div id="inv-customer-card" style="display:none;margin-bottom:10px"></div>
         <div class="form-row" style="margin-bottom:0">
           <div class="form-group mb-0">
             <label>Nama Pelanggan *</label>
@@ -384,6 +385,11 @@
     </div>
     <div class="modal-body">
       <div id="edit-invoice-items-wrap">
+        <div style="margin-bottom:12px">
+          <label style="font-size:11px;font-weight:600;color:#475569;display:block;margin-bottom:4px">Customer / Toko</label>
+          <select id="edit-inv-customer"></select>
+          <div id="edit-inv-customer-note" style="font-size:12px;margin-top:6px"></div>
+        </div>
         <div style="margin-bottom:14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap">
           <div style="flex:1;min-width:160px">
             <label style="font-size:11px;font-weight:600;color:#475569;display:block;margin-bottom:4px">Termin Pembayaran</label>
@@ -652,8 +658,68 @@
       allowEmptyOption: true,
       maxOptions: 300,
       placeholder: '— Ketik / pilih customer —',
+      searchField: ['text', 'extra'],
       onChange: onCustomerSelect,
+      render: { option: renderCustomerOption },
     });
+    customers.forEach(c => customerTS.updateOption(c.id, customerOptionData(c)));
+  }
+
+  // ── PILIH CUSTOMER: cegah salah toko ───────────────────────
+  // Toko yang namanya mirip ("Toko Ani" / "Toko Anita", dua cabang dengan nama
+  // sama) dulu cuma dibedakan dari satu baris teks, jadi gampang salah pilih.
+  // Dropdown sekarang ikut menampilkan alamat & HP, dan bisa dicari dari situ juga.
+  function customerOptionData(c) {
+    return {
+      value: c.id,
+      text: c.name + (c.store_name ? ' — ' + c.store_name : ''),
+      extra: [c.address, c.phone].filter(Boolean).join(' · '),
+    };
+  }
+  function renderCustomerOption(data, escape) {
+    return `<div><div>${escape(data.text)}</div>` +
+      (data.extra ? `<div style="font-size:11px;color:#64748b;margin-top:2px">${escape(data.extra)}</div>` : '') +
+      `</div>`;
+  }
+
+  // Kolom nama/toko/HP/alamat disalin dari data customer. Selama customer dipilih,
+  // kolomnya dikunci: dulu admin bisa mengetik nama toko lain di kolom ini padahal
+  // customer_id tetap toko yang dipilih — cetakan bilang toko B, piutang, diskon
+  // khusus & jadwal kunjungan masuk ke toko A.
+  const CUSTOMER_TEXT_FIELDS = ['inv-customer-name','inv-store-name','inv-customer-phone','inv-customer-address'];
+  function setCustomerFieldsLocked(locked) {
+    CUSTOMER_TEXT_FIELDS.forEach(id => {
+      const el = document.getElementById(id);
+      el.readOnly = locked;
+      el.style.background = locked ? '#f1f5f9' : '';
+      el.title = locked ? 'Diambil dari data customer. Kosongkan pilihan customer untuk mengetik manual.' : '';
+    });
+  }
+
+  let customerCardSeq = 0;
+  async function renderCustomerCard(c) {
+    const card = document.getElementById('inv-customer-card');
+    if (!c) { card.style.display = 'none'; card.innerHTML = ''; return; }
+    const seq = ++customerCardSeq;
+    const alamat = [c.address, c.phone].filter(Boolean).map(escapeHtml).join(' · ') || '<i>alamat & HP belum diisi</i>';
+    const html = (last) => `
+      <div style="border:2px solid #2563eb;background:#eff6ff;border-radius:8px;padding:10px 12px;font-size:13px">
+        <div style="font-weight:700;color:#1d4ed8">✔ Faktur untuk: ${escapeHtml(namaCustomerToko(c.name, c.store_name))}</div>
+        <div style="color:#334155;margin-top:2px">${alamat}</div>
+        <div style="color:#64748b;font-size:12px;margin-top:4px">${last}</div>
+      </div>`;
+    card.innerHTML = html('Memuat faktur terakhir...');
+    card.style.display = '';
+    const { data } = await supabase.from('invoices')
+      .select('invoice_number,invoice_date,total,sales_name')
+      .eq('customer_id', c.id).neq('status', 'cancelled')
+      .order('invoice_date', { ascending: false }).order('created_at', { ascending: false })
+      .limit(1);
+    if (seq !== customerCardSeq) return;
+    const l = data?.[0];
+    card.innerHTML = html(l
+      ? `Faktur terakhir: ${escapeHtml(l.invoice_number)} · ${formatDate(l.invoice_date)} · ${formatCurrency(l.total)}${l.sales_name ? ' · sales ' + escapeHtml(l.sales_name) : ''}`
+      : '⚠️ Belum pernah ada faktur untuk customer ini — pastikan memang toko yang dimaksud');
   }
 
   async function loadSales() {
@@ -1004,6 +1070,8 @@
   function openCreateInvoice() {
     ['inv-customer-name','inv-customer-phone','inv-customer-address','inv-store-name','inv-notes'].forEach(id => document.getElementById(id).value = '');
     customerTS?.clear();
+    setCustomerFieldsLocked(false);
+    renderCustomerCard(null);
     document.getElementById('inv-date').value = todayISO();
     document.getElementById('inv-payment-term').value = 'cod';
     document.getElementById('inv-sales').value = '';
@@ -1056,9 +1124,21 @@
   }
 
   function onCustomerSelect(val) {
-    if (!val) return;
-    const c = customers.find(x => x.id === val);
-    if (!c) return;
+    if (val === undefined) return;   // onchange bawaan <select>; TomSelect yang memanggil dengan nilai
+    const c = val ? customers.find(x => x.id === val) : null;
+    if (!c) {
+      // Pilihan dikosongkan → isian toko sebelumnya ikut dihapus. Dulu tertinggal,
+      // jadi faktur bisa tersimpan atas nama toko yang tadi dipilih lalu dibatalkan.
+      if (document.getElementById('inv-customer-name').readOnly) {
+        CUSTOMER_TEXT_FIELDS.forEach(id => document.getElementById(id).value = '');
+      }
+      setCustomerFieldsLocked(false);
+      renderCustomerCard(null);
+      reapplyAllDiscounts();
+      return;
+    }
+    setCustomerFieldsLocked(true);
+    renderCustomerCard(c);
     document.getElementById('inv-customer-name').value    = c.name       || '';
     document.getElementById('inv-store-name').value       = c.store_name || '';
     document.getElementById('inv-customer-phone').value   = c.phone      || '';
@@ -2044,11 +2124,85 @@
   let editProductById = new Map();
   let editOwnedByProduct = {};  // { product_id: qty yang sudah dipakai faktur yang sedang diedit }
 
+  // ── GANTI CUSTOMER DI EDIT FAKTUR ──────────────────────────
+  // Untuk membetulkan faktur yang terlanjur dibuat atas toko yang salah, tanpa
+  // membatalkan & membuat ulang. Disimpan lewat p_header edit_invoice()
+  // (customer_id + nama/toko/HP/alamat disalin dari data customer).
+  // Dikunci kalau faktur sudah punya retur (selain ditolak): returns.customer_id
+  // menyalin customer faktur, jadi ganti customer di sini membuat keduanya beda.
+  let editCustomerTS = null;
+  let editOriginalCustomerId = null;
+  let editCustomerLoadSeq = 0;
+
+  async function setupEditCustomer(inv) {
+    const seq = ++editCustomerLoadSeq;
+    editOriginalCustomerId = inv.customer_id || null;
+    if (editCustomerTS) { editCustomerTS.destroy(); editCustomerTS = null; }
+    const sel = document.getElementById('edit-inv-customer');
+    sel.innerHTML = '';
+    const note = document.getElementById('edit-inv-customer-note');
+    note.innerHTML = '';
+
+    const opts = customers.map(customerOptionData);
+    // Faktur tanpa customer_id (diketik manual) / customer sudah dihapus: tampilkan
+    // nama di faktur apa adanya supaya tidak tersimpan kosong.
+    if (!inv.customer_id || !customers.some(c => c.id === inv.customer_id)) {
+      opts.unshift({ value: '__keep__', text: `${namaCustomerToko(inv.customer_name, inv.store_name) || '—'} (tidak terhubung ke data customer)`, extra: '' });
+    }
+    editCustomerTS = new TomSelect(sel, {
+      options: opts,
+      items: [inv.customer_id && customers.some(c => c.id === inv.customer_id) ? inv.customer_id : '__keep__'],
+      maxOptions: 300,
+      searchField: ['text', 'extra'],
+      dropdownParent: 'body',
+      render: { option: renderCustomerOption, item: (d, e) => `<div>${e(d.text)}</div>` },
+      onChange: (val) => {
+        const changed = val && val !== '__keep__' && val !== editOriginalCustomerId;
+        note.innerHTML = changed
+          ? `<span style="color:#b45309;font-weight:600">⚠️ Customer faktur ini akan diganti ke ${escapeHtml(editCustomerTS.options[val]?.text || '')}${editCustomerTS.options[val]?.extra ? ' (' + escapeHtml(editCustomerTS.options[val].extra) + ')' : ''}. Nama, toko, HP & alamat di faktur ikut diganti.</span>`
+          : '';
+        editInvoiceCustomerId = (val && val !== '__keep__') ? val : editOriginalCustomerId;
+        reapplyAllDiscountsEdit();   // aturan diskon khusus toko ikut customer baru (baris yang tidak dikunci manual)
+      },
+    });
+    editCustomerTS.disable();
+
+    const { data: rets, error } = await supabase.from('returns')
+      .select('return_number,status').eq('invoice_id', inv.id).neq('status', 'rejected');
+    if (seq !== editCustomerLoadSeq) return;
+    if (error) {
+      note.innerHTML = `<span style="color:#dc2626">Gagal cek retur faktur ini — customer tidak bisa diganti (${escapeHtml(error.message)})</span>`;
+      return;
+    }
+    if (rets?.length) {
+      note.innerHTML = `<span style="color:#64748b">🔒 Customer tidak bisa diganti: faktur ini sudah punya retur (${rets.map(r => escapeHtml(r.return_number || '')).join(', ')}).</span>`;
+      return;
+    }
+    editCustomerTS.enable();
+  }
+
+  // Kunci p_header untuk customer — kosong kalau tidak diganti.
+  function editCustomerHeader() {
+    if (!editCustomerTS || editCustomerTS.isDisabled) return {};   // retur ada / cek retur belum selesai
+    const val = editCustomerTS.getValue();
+    if (!val || val === '__keep__' || val === editOriginalCustomerId) return {};
+    const c = customers.find(x => x.id === val);
+    if (!c) return {};
+    return {
+      customer_id:      c.id,
+      customer_name:    c.name || '',
+      store_name:       c.store_name || null,
+      customer_phone:   c.phone || null,
+      customer_address: c.address || null,
+    };
+  }
+
   async function openEditInvoice(id) {
     const inv = allInvoices.find(x => x.id === id);
     if (!inv) return;
     editInvoiceId = id;
     editInvoiceCustomerId = inv.customer_id || null;
+    setupEditCustomer(inv);
     editItemRowCount = 0;
     Object.values(editTomSelectInstances).forEach(ts => ts.destroy());
     editTomSelectInstances = {};
@@ -2339,6 +2493,15 @@
       }
     }
 
+    const custHeader = editCustomerHeader();
+    if (custHeader.customer_id) {
+      const ok = showConfirm(
+        `Ganti customer faktur ${inv.invoice_number}?\n\n` +
+        `Dari: ${namaCustomerToko(inv.customer_name, inv.store_name) || '—'}\n` +
+        `Ke: ${namaCustomerToko(custHeader.customer_name, custHeader.store_name)}${custHeader.customer_address ? '\n' + custHeader.customer_address : ''}\n\n` +
+        `Piutang & riwayat belanja faktur ini pindah ke customer baru.`);
+      if (!ok) { setLoading(btn, false); return; }
+    }
     showFullLoading('Menyimpan perubahan faktur...');
     try {
 
@@ -2349,7 +2512,7 @@
     // yang menyelip ikut hilang) dan dicatat 'adjustment' tanpa nomor faktur.
     const editPaymentTerm = document.getElementById('edit-inv-payment-term').value;
     const editNotes = document.getElementById('edit-inv-notes').value.trim() || null;
-    const header = { total, subtotal: total, payment_term: editPaymentTerm, notes: editNotes };
+    const header = { total, subtotal: total, payment_term: editPaymentTerm, notes: editNotes, ...custHeader };
     const editSalesSel = document.getElementById('edit-inv-sales');
     // '__keep__' = sales lama tidak dikenali di daftar → biarkan sales_name/created_by_id apa adanya
     if (editSalesSel.value !== '__keep__') {
