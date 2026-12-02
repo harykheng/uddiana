@@ -1,15 +1,12 @@
 // ============================================================
 // JADWAL KUNJUNGAN — helper bersama jadwal-kunjungan.html & sales.html
-// Tabel: visit_schedules (supabase_migration42.sql)
+// Tabel: visit_schedules (supabase_migration42.sql + migration52: jadwal per
+// tanggal lewat kolom visit_date — baris lama per hari-dalam-seminggu diabaikan)
 // ============================================================
 
-// Index = ISO day of week (1 = Senin ... 7 = Minggu), sama dengan kolom day_of_week
+// Index = ISO day of week (1 = Senin ... 7 = Minggu)
 const HARI = ['', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
 
-// Toko yang PO-nya kurang dari sekian hari lalu tidak perlu didatangi minggu ini.
-// 10, bukan 7: PO yang masuk di luar hari kunjungan (mis. lewat WA hari Sabtu)
-// baru 9 hari saat jadwal Senin depannya, jadi toko itu belum perlu didatangi.
-const JADWAL_JEDA_PO_HARI = 10;
 // Riwayat faktur yang diambil untuk "PO terakhir" — lebih lama dari ini ditampilkan
 // sebagai "tidak ada PO 90 hari terakhir"
 const JADWAL_RIWAYAT_HARI = 90;
@@ -128,32 +125,34 @@ async function fetchVisitFacts(customerIds, refISO) {
   return facts;
 }
 
-// Status satu baris jadwal untuk hari refISO.
-//   wajib  = perlu didatangi hari itu
-//   reasons = alasan yang ditampilkan ke sales
-function computeVisitStatus(schedule, fact, refISO) {
+// Info satu toko di jadwal tanggal refISO — cuma keterangan untuk penyusun jadwal
+// & sales (tagihan, PO terakhir). Semua toko di jadwal tanggal itu wajib didatangi:
+// yang menyusun jadwal sudah memilihnya sendiri, tidak ada yang dilewati otomatis.
+function computeVisitStatus(fact, refISO) {
   const f = fact || { lastPo: null, poOnRef: null, overdueSum: 0, overdueCount: 0 };
   const daysSincePo = f.lastPo ? daysBetweenISO(refISO, f.lastPo.invoice_date) : null;
-  const recentPo = daysSincePo != null && daysSincePo < JADWAL_JEDA_PO_HARI;
   const overdue = f.overdueSum > 0;
-  const wajib = !recentPo || !!schedule.every_week || overdue;
 
   const reasons = [];
   if (overdue) reasons.push({ icon: '💰', tone: 'danger',
     text: `Tagihan jatuh tempo ${formatCurrency(f.overdueSum)}${f.overdueCount > 1 ? ` (${f.overdueCount} faktur)` : ''}` });
-  if (recentPo && schedule.every_week) reasons.push({ icon: '📌', tone: 'info',
-    text: `Selalu tiap minggu · PO ${formatTanggalPendek(f.lastPo.invoice_date)}` });
-  else if (recentPo && overdue) reasons.push({ icon: '🧾', tone: 'muted',
-    text: `PO ${formatTanggalPendek(f.lastPo.invoice_date)} — datang untuk nagih` });
-  else if (!recentPo) {
-    if (daysSincePo == null) reasons.push({ icon: '🔁', tone: 'warning',
-      text: `Tidak ada PO ${JADWAL_RIWAYAT_HARI} hari terakhir` });
-    else reasons.push({ icon: '🔁', tone: daysSincePo >= 21 ? 'warning' : 'muted',
-      text: `PO terakhir ${daysSincePo} hari lalu (${formatTanggalPendek(f.lastPo.invoice_date)})` });
-  }
+  if (daysSincePo == null) reasons.push({ icon: '🔁', tone: 'warning',
+    text: `Tidak ada PO ${JADWAL_RIWAYAT_HARI} hari terakhir` });
+  else reasons.push({ icon: '🧾', tone: daysSincePo >= 21 ? 'warning' : 'muted',
+    text: `PO terakhir ${daysSincePo} hari lalu (${formatTanggalPendek(f.lastPo.invoice_date)})` });
 
-  // Urutan di daftar wajib: tagihan dulu, lalu yang paling lama tidak order
-  const priority = (overdue ? 1e6 : 0) + (daysSincePo == null ? 9999 : daysSincePo);
+  return { overdue, daysSincePo, poOnRef: f.poOnRef, lastPo: f.lastPo, reasons };
+}
 
-  return { wajib, recentPo, overdue, daysSincePo, poOnRef: f.poOnRef, lastPo: f.lastPo, reasons, priority };
+// "Hari ini" / "Besok" / "Kemarin" / null
+function labelHariRelatif(iso) {
+  const n = daysBetweenISO(iso, localDateISO());
+  return n === 0 ? 'Hari ini' : n === 1 ? 'Besok' : n === -1 ? 'Kemarin' : null;
+}
+
+// "Selasa, 3 Desember 2026"
+function formatTanggalPanjang(iso) {
+  const d = parseLocalDate(iso);
+  const bln = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+  return `${HARI[isoDow(d)]}, ${d.getDate()} ${bln[d.getMonth()]} ${d.getFullYear()}`;
 }

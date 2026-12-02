@@ -8,39 +8,140 @@
   <link rel="stylesheet" href="css/style.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
-    .day-tabs { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:16px; }
-    .day-tab {
-      padding:8px 14px; border:1.5px solid var(--border); border-radius:8px; background:#fff;
-      font-size:13px; font-weight:600; color:#475569; cursor:pointer;
-    }
-    .day-tab .cnt { display:inline-block; min-width:20px; margin-left:4px; padding:1px 6px; border-radius:10px; background:#f1f5f9; font-size:11px; }
-    .day-tab.active { border-color:var(--primary); background:#eff6ff; color:var(--primary); }
-    .day-tab.active .cnt { background:var(--primary); color:#fff; }
-    .day-tab.under .cnt { background:#fef3c7; color:#92400e; }
-    .day-tab.active.under .cnt { background:#d97706; color:#fff; }
-    .chip-new { display:inline-block; font-size:10.5px; font-weight:700; padding:2px 7px; border-radius:10px; background:#fef3c7; color:#92400e; }
-    .chip-sched { display:inline-block; font-size:10.5px; padding:1px 7px; border-radius:10px; background:#eff6ff; color:#1d4ed8; margin:2px 4px 0 0; }
-    .pick-list { max-height:52vh; overflow-y:auto; border:1px solid var(--border); border-radius:8px; }
-    .pick-row { display:flex; gap:10px; align-items:flex-start; padding:9px 12px; border-bottom:1px solid #f1f5f9; cursor:pointer; }
-    .pick-row:last-child { border-bottom:none; }
-    .pick-row:hover { background:#f8fafc; }
-    .pick-row input { margin-top:3px; width:16px; height:16px; flex-shrink:0; }
-    .pick-row.disabled { opacity:.5; cursor:default; }
-    td select.inline { padding:4px 6px; font-size:12px; border:1px solid var(--border); border-radius:6px; background:#fff; }
-    #print-area { display:none; }
+    /* Halaman ini dirancang untuk dipakai di HP (penyusun jadwal tidak memakai laptop):
+       tombol & tulisan besar, satu kolom, tanpa tabel. Di layar lebar cukup dipusatkan. */
+    .jk-wrap { max-width: 720px; margin: 0 auto; }
+    .jk-label { font-size: 12px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: .04em; margin: 0 2px 8px; }
+    .jk-block { margin-bottom: 18px; }
 
+    .chip-row { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 6px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+    .chip-row::-webkit-scrollbar { display: none; }
+    .chip {
+      flex: none; padding: 11px 18px; border-radius: 24px; border: 1.5px solid var(--border);
+      background: #fff; font-size: 15px; font-weight: 600; color: #334155; cursor: pointer;
+    }
+    .chip.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+
+    .dchip {
+      flex: none; width: 64px; padding: 8px 2px 7px; border-radius: 14px; border: 1.5px solid var(--border);
+      background: #fff; text-align: center; cursor: pointer; color: #334155; line-height: 1.15;
+    }
+    .dchip .d-top { display: block; font-size: 11.5px; font-weight: 600; color: var(--text-muted); white-space: nowrap; }
+    .dchip .d-num { display: block; font-size: 21px; font-weight: 800; margin: 2px 0; }
+    .dchip .d-cnt { display: inline-block; min-width: 22px; padding: 1px 6px; border-radius: 10px; font-size: 11.5px; font-weight: 700; background: #f1f5f9; color: #94a3b8; }
+    .dchip.has .d-cnt { background: #dcfce7; color: #166534; }
+    .dchip.under .d-cnt { background: #fef3c7; color: #92400e; }
+    .dchip.is-today { border-color: #93c5fd; }
+    .dchip.is-today .d-top { color: var(--primary); }
+    .dchip.past { opacity: .75; }
+    .dchip.active { background: var(--primary); border-color: var(--primary); color: #fff; opacity: 1; }
+    .dchip.active .d-top { color: #dbeafe; }
+    .dchip.active .d-cnt { background: rgba(255,255,255,.25); color: #fff; }
+    .dchip-pick { position: relative; flex: none; width: 64px; border-radius: 14px; border: 1.5px dashed #94a3b8; background: #fff; font-size: 11.5px; font-weight: 600; color: #475569; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+    .dchip-pick span { font-size: 20px; }
+    .dchip-pick input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
+
+    .day-head { background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px; margin-bottom: 12px; }
+    .dh-rel { font-size: 13px; font-weight: 700; color: var(--primary); }
+    .dh-date { font-size: 19px; font-weight: 800; margin: 2px 0 4px; }
+    .dh-sub { font-size: 14px; color: #475569; }
+    .dh-warn { margin-top: 10px; padding: 9px 12px; border-radius: 10px; font-size: 13px; background: #fef3c7; color: #92400e; }
+
+    .st-card { background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 14px; margin-bottom: 10px; }
+    .st-card.flash { animation: flash 1.2s ease; }
+    @keyframes flash { 0% { background: #dbeafe; } 100% { background: #fff; } }
+    .st-top { display: flex; gap: 12px; align-items: flex-start; }
+    .st-no { flex: none; width: 32px; height: 32px; border-radius: 50%; background: #eff6ff; color: var(--primary); font-weight: 800; font-size: 15px; display: flex; align-items: center; justify-content: center; }
+    .st-main { flex: 1; min-width: 0; }
+    .st-name { font-size: 16px; font-weight: 700; line-height: 1.3; word-break: break-word; }
+    .st-sub { font-size: 13px; color: var(--text-muted); margin-top: 2px; line-height: 1.4; word-break: break-word; }
+    .st-info { font-size: 13px; margin-top: 5px; }
+    .st-info.danger { color: #b91c1c; font-weight: 600; }
+    .st-info.warning { color: #b45309; }
+    .st-info.muted { color: var(--text-muted); }
+    .st-status { display: inline-block; margin-top: 7px; padding: 3px 10px; border-radius: 12px; font-size: 12.5px; font-weight: 700; }
+    .st-status.ok { background: #dcfce7; color: #166534; }
+    .st-status.no { background: #f1f5f9; color: #64748b; }
+    .chip-new { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 10px; background: #fef3c7; color: #92400e; vertical-align: middle; }
+    .st-actions { display: flex; gap: 8px; margin-top: 12px; }
+    .st-actions button {
+      height: 42px; border: 1.5px solid var(--border); border-radius: 10px; background: #fff;
+      font-size: 14px; font-weight: 600; color: #334155; cursor: pointer; padding: 0 12px;
+    }
+    .st-actions button:disabled { opacity: .35; cursor: default; }
+    .st-actions .grow { flex: 1; }
+    .st-actions .del { color: var(--danger); }
+
+    .jk-empty { text-align: center; padding: 36px 20px; background: #fff; border: 1.5px dashed var(--border); border-radius: 14px; color: var(--text-muted); font-size: 14.5px; line-height: 1.6; }
+    .jk-empty .big { font-size: 40px; }
+
+    .jk-actions { display: grid; grid-template-columns: 1fr auto; gap: 10px; margin: 14px 0 22px; }
+    .jk-actions .btn { height: 52px; font-size: 16px; justify-content: center; border-radius: 12px; }
+
+    .review-banner { display: flex; align-items: center; gap: 12px; width: 100%; padding: 13px 16px; margin-bottom: 18px; border: 1.5px solid #fbbf24; border-radius: 14px; background: #fffbeb; color: #92400e; font-size: 15px; font-weight: 600; text-align: left; cursor: pointer; }
+    .review-banner .rb-arrow { margin-left: auto; font-size: 20px; }
+
+    .jk-settings { background: #fff; border: 1px solid var(--border); border-radius: 14px; margin-bottom: 30px; }
+    .jk-settings summary { padding: 14px 16px; font-size: 15px; font-weight: 700; cursor: pointer; list-style: none; color: #475569; }
+    .jk-settings summary::-webkit-details-marker { display: none; }
+    .jk-settings .set-body { padding: 4px 16px 16px; border-top: 1px solid var(--border); }
+    .jk-settings .set-row { margin-top: 14px; }
+    .jk-settings label { display: block; font-size: 13.5px; font-weight: 600; color: #475569; margin-bottom: 6px; }
+    .jk-settings .inline { display: flex; gap: 8px; }
+    .jk-settings .hint { font-size: 12.5px; color: var(--text-muted); margin-top: 6px; line-height: 1.5; }
+
+    /* Modal "lembar penuh" di HP */
+    .sheet .modal { display: flex; flex-direction: column; overflow: hidden; height: 86vh; max-width: 600px; }
+    .sheet .modal-header { padding: 14px 16px; }
+    .sheet .modal-header h3 { font-size: 17px; }
+    .sheet-sub { font-size: 13px; color: var(--text-muted); margin-top: 2px; font-weight: 500; }
+    .sheet-tools { padding: 12px 16px 8px; border-bottom: 1px solid var(--border); }
+    .sheet-tools input[type=search] { width: 100%; height: 48px; font-size: 16px; padding: 0 14px; border: 1.5px solid var(--border); border-radius: 12px; }
+    .sheet-tools .chip-row { margin-top: 10px; }
+    .sheet-tools .chip { padding: 7px 14px; font-size: 13.5px; }
+    .sheet-body { flex: 1; overflow-y: auto; padding: 0 !important; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+    .sheet .modal-footer { padding: 12px 16px; align-items: center; }
+    .sheet .modal-footer .btn { height: 48px; font-size: 15.5px; border-radius: 12px; }
+
+    .pk-row { display: flex; gap: 12px; align-items: flex-start; padding: 13px 16px; border-bottom: 1px solid #f1f5f9; cursor: pointer; }
+    .pk-row.checked { background: #eff6ff; }
+    .pk-row.disabled { opacity: .5; cursor: default; }
+    .pk-row input { flex: none; width: 24px; height: 24px; margin-top: 1px; accent-color: var(--primary); }
+    .pk-main { flex: 1; min-width: 0; }
+    .pk-name { font-size: 15.5px; font-weight: 700; word-break: break-word; }
+    .pk-sub { font-size: 13px; color: var(--text-muted); margin-top: 2px; word-break: break-word; }
+    .pk-info { font-size: 12.5px; color: #475569; margin-top: 4px; }
+    .pk-ord { flex: none; min-width: 28px; height: 28px; border-radius: 14px; background: var(--primary); color: #fff; font-weight: 800; font-size: 14px; display: none; align-items: center; justify-content: center; }
+    .pk-row.checked .pk-ord { display: flex; }
+
+    .big-field { width: 100%; height: 48px; font-size: 16px; padding: 0 12px; border: 1.5px solid var(--border); border-radius: 12px; background: #fff; }
+    .quick-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    .quick-btns button { padding: 10px 14px; border: 1.5px solid var(--border); border-radius: 12px; background: #fff; font-size: 14px; font-weight: 600; cursor: pointer; }
+    .quick-btns button.active { border-color: var(--primary); background: #eff6ff; color: var(--primary); }
+    .copy-preview { margin-top: 12px; padding: 12px; border-radius: 12px; background: #f8fafc; border: 1px solid var(--border); font-size: 14px; line-height: 1.6; }
+    .copy-preview ol { margin: 6px 0 0 20px; padding: 0; font-size: 13.5px; color: #334155; }
+
+    .rv-item { padding: 13px 16px; border-bottom: 1px solid #f1f5f9; }
+    .rv-item .st-actions button { flex: 1; }
+
+    @media (max-width: 768px) {
+      .page { padding: 14px 12px; }
+      .sheet { padding: 0; }
+      .sheet .modal { height: 100%; max-height: 100%; max-width: none; border-radius: 0; }
+      .topbar .btn-print-label { display: none; }
+    }
+
+    #print-area { display: none; }
     @media print {
       @page { size: A4; margin: 12mm; }
-      body > .layout, .modal-overlay, .toast { display:none !important; }
-      #print-area { display:block !important; font-family: Arial, sans-serif; color:#000; }
-      .pr-title { font-size:16px; font-weight:700; margin-bottom:2px; }
-      .pr-sub { font-size:11px; color:#333; margin-bottom:10px; }
-      .pr-day { break-inside:avoid; margin-bottom:14px; }
-      .pr-day h3 { font-size:13px; margin:0 0 4px; padding:4px 6px; background:#e5e7eb; }
-      .pr-day table { width:100%; border-collapse:collapse; font-size:11px; }
-      .pr-day th, .pr-day td { border:1px solid #9ca3af !important; padding:4px 5px !important; text-align:left; vertical-align:top; color:#000; }
-      .pr-day th { background:#f3f4f6 !important; text-transform:none !important; letter-spacing:0 !important; font-size:11px !important; }
-      .pr-day .ck { width:22px; }
+      body > .layout, .modal-overlay, .toast { display: none !important; }
+      #print-area { display: block !important; font-family: Arial, sans-serif; color: #000; }
+      .pr-title { font-size: 16px; font-weight: 700; margin-bottom: 2px; }
+      .pr-sub { font-size: 12px; color: #333; margin-bottom: 10px; }
+      #print-area table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+      #print-area th, #print-area td { border: 1px solid #9ca3af !important; padding: 5px 6px !important; text-align: left; vertical-align: top; color: #000; }
+      #print-area th { background: #f3f4f6 !important; text-transform: none !important; letter-spacing: 0 !important; font-size: 11.5px !important; }
+      #print-area .ck { width: 24px; }
     }
   </style>
 </head>
@@ -83,115 +184,144 @@
     <header class="topbar">
       <div class="topbar-title">
         <h1>Jadwal Kunjungan</h1>
-        <p>Jalur mingguan tiap sales — berulang otomatis tiap minggu</p>
+        <p>Daftar toko yang didatangi sales, diisi per tanggal</p>
       </div>
       <div class="topbar-right">
-        <button class="btn btn-ghost" onclick="printSchedule()">🖨️ Cetak Jadwal</button>
+        <button class="btn btn-ghost btn-sm" onclick="printDay()">🖨️<span class="btn-print-label"> Cetak</span></button>
         <div class="user-avatar">A</div>
       </div>
     </header>
 
     <main class="page">
-      <div class="filter-bar">
-        <div style="display:flex;align-items:center;gap:8px">
-          <label for="sel-sales" style="font-size:13px;font-weight:600;color:#475569">Sales</label>
-          <select id="sel-sales" onchange="onSalesChange()" style="min-width:200px"></select>
-        </div>
-        <div style="display:flex;align-items:center;gap:8px">
-          <label for="target-input" style="font-size:13px;font-weight:600;color:#475569">Target toko/hari</label>
-          <input type="text" inputmode="numeric" data-number id="target-input" style="width:70px">
-          <button class="btn btn-ghost btn-sm" onclick="saveTarget()">Simpan</button>
-        </div>
-        <button class="btn btn-ghost btn-sm" onclick="loadAll()">🔄 Refresh</button>
-        <button class="btn btn-ghost btn-sm" id="btn-unscheduled" onclick="openPicker(true)" style="display:none"></button>
-      </div>
+      <div class="jk-wrap">
+        <button class="review-banner" id="review-banner" style="display:none" onclick="openReview()"></button>
 
-      <!-- MODE UJI COBA: tab Hari Ini di sales.html cuma tampil ke akun yang dipilih -->
-      <div class="card" style="margin-bottom:16px">
-        <div class="card-body" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-          <label for="sel-visible-for" style="font-size:13px;font-weight:600;color:#475569">🧪 Tab "Hari Ini" di HP tampil untuk</label>
-          <select id="sel-visible-for" style="width:auto;min-width:220px"></select>
-          <button class="btn btn-ghost btn-sm" onclick="saveVisibleFor()">Simpan</button>
-          <span id="visible-for-hint" style="font-size:12px;color:var(--text-muted);flex-basis:100%"></span>
+        <div class="jk-block">
+          <div class="jk-label">1. Pilih sales</div>
+          <div class="chip-row" id="sales-chips"><span class="text-muted">Memuat...</span></div>
         </div>
-      </div>
 
-      <!-- TOKO BARU DARI SALES — PERLU DICEK -->
-      <div class="card" id="review-card" style="display:none;border:1.5px solid #fbbf24;margin-bottom:16px">
-        <div class="card-header">
-          <h3>🆕 Toko baru dari sales — perlu dicek <span id="review-count" class="badge badge-warning" style="margin-left:8px">0</span></h3>
+        <div class="jk-block">
+          <div class="jk-label">2. Pilih tanggal</div>
+          <div class="chip-row" id="date-strip"></div>
         </div>
-        <div style="padding:10px 20px 0;font-size:12.5px;color:var(--text-muted)">
-          Toko yang didaftarkan sales di lapangan otomatis masuk jadwal sales itu di hari ditemukan. Cek hari & sales-nya, lalu klik ✓ Oke — atau hapus kalau tokonya tidak valid / dobel.
-        </div>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr><th>Toko</th><th>Ditambahkan</th><th>Sales</th><th>Hari</th><th>Aksi</th></tr>
-            </thead>
-            <tbody id="review-table"></tbody>
-          </table>
-        </div>
-      </div>
 
-      <div class="day-tabs" id="day-tabs"></div>
+        <div id="day-head" class="day-head">Memuat jadwal...</div>
+        <div id="day-list"></div>
 
-      <div class="card">
-        <div class="card-header">
-          <h3 id="day-title">—</h3>
-          <button class="btn btn-primary btn-sm" onclick="openPicker(false)">+ Tambah Toko</button>
+        <div class="jk-actions" id="day-actions" style="display:none">
+          <button class="btn btn-primary" onclick="openPicker()">➕ Tambah Toko</button>
+          <button class="btn btn-ghost" onclick="openCopy()" style="border:1.5px solid var(--border);background:#fff">📋 Salin</button>
         </div>
-        <div id="day-hint" style="padding:10px 20px 0;font-size:12.5px;color:var(--text-muted)"></div>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>#</th>
-                <th>Toko</th>
-                <th>Alamat</th>
-                <th>PO Terakhir</th>
-                <th title="Tetap didatangi tiap minggu walaupun minggu lalu sudah PO">Selalu tiap minggu</th>
-                <th>Pindah Hari</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody id="day-table">
-              <tr><td colspan="7" class="text-center text-muted" style="padding:40px">Memuat data...</td></tr>
-            </tbody>
-          </table>
-        </div>
+
+        <details class="jk-settings">
+          <summary>⚙️ Pengaturan jadwal ▸</summary>
+          <div class="set-body">
+            <div class="set-row">
+              <label for="target-input">Target toko per hari</label>
+              <div class="inline">
+                <input type="text" inputmode="numeric" data-number id="target-input" class="big-field" style="width:110px">
+                <button class="btn btn-ghost" onclick="saveTarget()" style="border:1.5px solid var(--border)">Simpan</button>
+              </div>
+              <div class="hint">Tanggal yang jumlah tokonya di bawah target ditandai kuning.</div>
+            </div>
+            <div class="set-row">
+              <label for="sel-visible-for">🧪 Tab "Hari Ini" di HP sales tampil untuk</label>
+              <div class="inline">
+                <select id="sel-visible-for" class="big-field" style="flex:1;min-width:0"></select>
+                <button class="btn btn-ghost" onclick="saveVisibleFor()" style="border:1.5px solid var(--border)">Simpan</button>
+              </div>
+              <div class="hint" id="visible-for-hint"></div>
+            </div>
+          </div>
+        </details>
       </div>
     </main>
   </div>
 </div>
 
 <!-- MODAL PILIH TOKO -->
-<div class="modal-overlay" id="modal-picker">
-  <div class="modal" style="max-width:640px">
+<div class="modal-overlay sheet" id="modal-picker">
+  <div class="modal">
     <div class="modal-header">
-      <h3 id="picker-title">Tambah Toko</h3>
+      <div>
+        <h3>Tambah Toko</h3>
+        <div class="sheet-sub" id="picker-sub"></div>
+      </div>
       <button class="modal-close" onclick="closeModal('modal-picker')">×</button>
     </div>
-    <div class="modal-body">
-      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px">
-        <div class="search-input-wrap" style="flex:1;min-width:200px">
-          <span class="search-icon">🔍</span>
-          <input type="text" id="picker-search" placeholder="Cari nama toko, customer, alamat..." oninput="renderPicker()">
-        </div>
-        <label style="display:flex;align-items:center;gap:6px;font-size:12.5px;cursor:pointer;white-space:nowrap">
-          <input type="checkbox" id="picker-only-unscheduled" onchange="renderPicker()"> Hanya yang belum ada jadwal
-        </label>
+    <div class="sheet-tools">
+      <input type="search" id="picker-search" placeholder="🔍 Cari nama toko / alamat / HP" oninput="renderPickerDebounced()" autocomplete="off">
+      <div class="chip-row" id="picker-sort"></div>
+    </div>
+    <div class="modal-body sheet-body" id="picker-list"></div>
+    <div class="modal-footer" style="justify-content:space-between">
+      <button class="btn btn-ghost" onclick="openNewCustomer()" style="border:1.5px solid var(--border)">➕ Toko baru</button>
+      <button class="btn btn-primary" id="btn-picker-save" onclick="savePicker()" style="flex:1;max-width:260px">Tambahkan</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL SALIN DARI TANGGAL LAIN -->
+<div class="modal-overlay" id="modal-copy">
+  <div class="modal">
+    <div class="modal-header">
+      <div>
+        <h3>📋 Salin dari tanggal lain</h3>
+        <div class="sheet-sub" id="copy-sub"></div>
       </div>
-      <div class="pick-list" id="picker-list"></div>
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;gap:8px;flex-wrap:wrap">
-        <span id="picker-info" style="font-size:12px;color:var(--text-muted)"></span>
-        <button class="btn btn-ghost btn-sm" onclick="openNewCustomer()">➕ Toko belum terdaftar? Tambah customer baru</button>
-      </div>
+      <button class="modal-close" onclick="closeModal('modal-copy')">×</button>
+    </div>
+    <div class="modal-body" style="padding:18px 16px">
+      <div style="font-size:14px;font-weight:600;color:#475569;margin-bottom:8px">Ambil daftar toko dari tanggal:</div>
+      <div class="quick-btns" id="copy-quick"></div>
+      <input type="date" id="copy-date" class="big-field" onchange="onCopySourceChange()">
+      <div style="font-size:14px;font-weight:600;color:#475569;margin:14px 0 8px">Jadwal milik sales:</div>
+      <select id="copy-sales" class="big-field" onchange="onCopySourceChange()"></select>
+      <div class="copy-preview" id="copy-preview"></div>
     </div>
     <div class="modal-footer">
-      <button class="btn btn-ghost" onclick="closeModal('modal-picker')">Batal</button>
-      <button class="btn btn-primary" id="btn-picker-save" onclick="savePicker()">Tambahkan</button>
+      <button class="btn btn-ghost" onclick="closeModal('modal-copy')">Batal</button>
+      <button class="btn btn-primary" id="btn-copy-save" onclick="saveCopy()" style="height:48px;font-size:15.5px">Salin</button>
     </div>
+  </div>
+</div>
+
+<!-- MODAL PINDAH TOKO -->
+<div class="modal-overlay" id="modal-move">
+  <div class="modal" style="max-width:440px">
+    <div class="modal-header">
+      <div>
+        <h3>📆 Pindahkan toko</h3>
+        <div class="sheet-sub" id="move-sub"></div>
+      </div>
+      <button class="modal-close" onclick="closeModal('modal-move')">×</button>
+    </div>
+    <div class="modal-body" style="padding:18px 16px">
+      <div style="font-size:14px;font-weight:600;color:#475569;margin-bottom:8px">Ke tanggal</div>
+      <div class="quick-btns" id="move-quick"></div>
+      <input type="date" id="move-date" class="big-field" onchange="renderMoveQuick()">
+      <div style="font-size:14px;font-weight:600;color:#475569;margin:14px 0 8px">Sales</div>
+      <select id="move-sales" class="big-field"></select>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modal-move')">Batal</button>
+      <button class="btn btn-primary" id="btn-move-save" onclick="saveMove()" style="height:48px;font-size:15.5px">Pindahkan</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL TOKO BARU DARI SALES -->
+<div class="modal-overlay sheet" id="modal-review">
+  <div class="modal">
+    <div class="modal-header">
+      <div>
+        <h3>🆕 Toko baru dari sales</h3>
+        <div class="sheet-sub">Didaftarkan sales di lapangan & otomatis masuk jadwal hari itu. Klik ✓ Oke kalau tokonya benar.</div>
+      </div>
+      <button class="modal-close" onclick="closeModal('modal-review')">×</button>
+    </div>
+    <div class="modal-body sheet-body" id="review-list"></div>
   </div>
 </div>
 
@@ -199,22 +329,20 @@
 <div class="modal-overlay" id="modal-new-customer">
   <div class="modal">
     <div class="modal-header">
-      <h3>Tambah Customer Baru</h3>
+      <h3>Tambah Toko Baru</h3>
       <button class="modal-close" onclick="closeModal('modal-new-customer')">×</button>
     </div>
     <div class="modal-body">
-      <div class="form-row">
-        <div class="form-group">
-          <label>Nama Customer *</label>
-          <input type="text" id="nc-name" placeholder="Nama lengkap">
-        </div>
-        <div class="form-group">
-          <label>Nama Toko</label>
-          <input type="text" id="nc-store" placeholder="Nama toko / usaha">
-        </div>
+      <div class="form-group">
+        <label>Nama Toko</label>
+        <input type="text" id="nc-store" placeholder="Nama toko / usaha">
       </div>
       <div class="form-group">
-        <label>Nomor Telepon</label>
+        <label>Nama Pemilik / Customer *</label>
+        <input type="text" id="nc-name" placeholder="Nama lengkap">
+      </div>
+      <div class="form-group">
+        <label>Nomor HP</label>
         <input type="tel" id="nc-phone" placeholder="08xx-xxxx-xxxx">
       </div>
       <div class="form-group mb-0">
@@ -236,372 +364,668 @@
 <script src="js/auth.js"></script>
 <script src="js/jadwal.js"></script>
 <script>
+  // ============================================================
+  // JADWAL KUNJUNGAN PER TANGGAL (visit_schedules.visit_date, migration52)
+  // Tiap tanggal diisi sendiri — tidak ada jalur mingguan yang berulang otomatis.
+  // Baris lama per hari-dalam-seminggu (visit_date NULL) diabaikan.
+  // ============================================================
+  const WIN_BACK = 35;      // jadwal yang dimuat di awal: 35 hari ke belakang ...
+  const WIN_FWD = 30;       // ... s/d 30 hari ke depan (tanggal lain dimuat saat dipilih)
+  const STRIP_BACK = 7;     // pilihan tanggal di layar: 7 hari ke belakang ...
+  const STRIP_FWD = 14;     // ... s/d 14 hari ke depan
+  const BLN = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+
   let me = null;
-  let salesUsers = [];      // user_profiles yang bisa diberi jadwal
-  let customers = [];       // semua customer
+  let salesUsers = [];      // user_profiles aktif (sales dulu)
+  let customers = [];
   let customerById = {};
-  let schedules = [];       // semua baris visit_schedules (semua sales)
-  let facts = {};           // fetchVisitFacts — PO terakhir per customer
+  let schedules = [];       // baris visit_schedules ber-visit_date yang sudah dimuat (semua sales)
+  let reviewRows = [];      // needs_review = true (tanggal berapa pun)
+  let lastPoByCust = {};    // customer_id → tanggal PO terakhir (90 hari) — untuk daftar pilih toko
+  let loadedFrom = '', loadedTo = '';
+  let extraDates = new Set();
+  let factsByDate = {};     // tanggal → fetchVisitFacts (tagihan & PO terakhir relatif tanggal itu)
+  let visitedByDate = {};   // tanggal (≤ hari ini) → Set customer_id yang diabsen hari itu
   let target = 12;
-  let visibleFor = '';      // app_settings.jadwal_tab_visible_for: '' | user id | 'all'
-  let selSalesId = null;
-  let selDay = 1;
+  let visibleFor = '';
+  let selSalesId = localStorage.getItem('jk_sales') || null;
+  let selDate = localDateISO();
   let pickerChecked = new Set();
+  let pickerSort = 'az';
+  let copySource = null;
+  let moveId = null;
+  let factsSeq = 0;
 
   async function init() {
     const auth = await requireSuperAdmin();
     if (!auth) return;
     me = auth;
-    const today = isoDow(new Date());
-    selDay = today === 7 ? 1 : today;
     await loadAll();
+    scrollDateIntoView();
+    // Balik dari WA / aplikasi lain: ambil ulang data (dilewati kalau ada modal terbuka)
+    refreshOnReturn(loadAll);
   }
 
   async function loadAll() {
-    const [uRes, cRes, sRes, tRes, vRes] = await Promise.all([
+    const today = localDateISO();
+    loadedFrom = addDaysISO(today, -WIN_BACK);
+    loadedTo = addDaysISO(today, WIN_FWD);
+    extraDates = new Set();
+
+    const [uRes, cRes, sRes, rRes, tRes, vRes, pRes] = await Promise.all([
       supabase.from('user_profiles').select('id,name,role,is_active').eq('is_active', true).order('name'),
       fetchAll(() => supabase.from('customers').select('id,name,store_name,phone,address,created_at').order('name')),
-      fetchAll(() => supabase.from('visit_schedules').select('*').order('created_at')),
+      fetchAll(() => supabase.from('visit_schedules').select('*')
+        .gte('visit_date', loadedFrom).lte('visit_date', loadedTo).order('created_at')),
+      supabase.from('visit_schedules').select('*').eq('needs_review', true).order('created_at'),
       supabase.from('app_settings').select('value').eq('key', 'visit_target_per_day').maybeSingle(),
       supabase.from('app_settings').select('value').eq('key', 'jadwal_tab_visible_for').maybeSingle(),
+      fetchAll(() => supabase.from('invoices').select('customer_id,invoice_date')
+        .not('customer_id', 'is', null)
+        .neq('status', 'cancelled')
+        .or('verification_status.is.null,verification_status.neq.rejected')
+        .gte('invoice_date', addDaysISO(today, -JADWAL_RIWAYAT_HARI))),
     ]);
     if (sRes.error) {
-      document.getElementById('day-table').innerHTML =
-        `<tr><td colspan="7" class="text-center" style="padding:40px;color:var(--danger)">Gagal memuat jadwal: ${escapeHtml(sRes.error.message)}<br><span class="text-muted">Sudah jalankan supabase_migration42.sql di Supabase SQL Editor?</span></td></tr>`;
+      document.getElementById('day-head').innerHTML =
+        `<div style="color:var(--danger);font-weight:600">Gagal memuat jadwal: ${escapeHtml(sRes.error.message)}</div>
+         <div class="text-muted" style="margin-top:6px;font-size:13px">Sudah jalankan supabase_migration42.sql & supabase_migration52.sql di Supabase SQL Editor?</div>`;
       return;
     }
 
-    // Sales dulu; admin/super_admin tetap bisa dipilih (kadang owner ikut turun ke toko)
     const users = uRes.data || [];
-    salesUsers = [...users.filter(u => u.role === 'sales'), ...users.filter(u => u.role !== 'sales')];
+    salesUsers = [...users.filter(u => u.role === 'sales'), ...users.filter(u => u.role !== 'sales' && u.role !== 'gudang')];
     customers = cRes.data || [];
     customerById = Object.fromEntries(customers.map(c => [c.id, c]));
     schedules = (sRes.data || []).filter(s => customerById[s.customer_id]);
+    reviewRows = (rRes.data || []).filter(s => customerById[s.customer_id] && s.visit_date);
     target = parseInt(tRes.data?.value) || 12;
     document.getElementById('target-input').value = target;
     visibleFor = vRes.data?.value || '';
 
-    renderSalesSelect();
+    lastPoByCust = {};
+    (pRes.data || []).forEach(inv => {
+      const cur = lastPoByCust[inv.customer_id];
+      if (!cur || inv.invoice_date > cur) lastPoByCust[inv.customer_id] = inv.invoice_date;
+    });
+
+    factsByDate = {};
+    visitedByDate = {};
+    await ensureDateLoaded(selDate);
     renderVisibleFor();
-
-    try {
-      facts = await fetchVisitFacts([...new Set(schedules.map(s => s.customer_id))], localDateISO());
-    } catch (err) {
-      facts = {};
-      showToast('Gagal memuat riwayat PO: ' + err.message, 'warning');
-    }
     renderAll();
+    loadDayFacts();
   }
 
-  function renderSalesSelect() {
-    const sel = document.getElementById('sel-sales');
-    if (!salesUsers.length) {
-      sel.innerHTML = '<option value="">Belum ada akun sales</option>';
-      selSalesId = null;
-      return;
-    }
-    if (!selSalesId || !salesUsers.some(u => u.id === selSalesId)) selSalesId = salesUsers[0].id;
-    const opt = u => `<option value="${u.id}"${u.id === selSalesId ? ' selected' : ''}>${escapeHtml(u.name)}</option>`;
-    const sales = salesUsers.filter(u => u.role === 'sales');
-    const others = salesUsers.filter(u => u.role !== 'sales');
-    sel.innerHTML = sales.map(opt).join('') +
-      (others.length ? `<optgroup label="Admin">${others.map(opt).join('')}</optgroup>` : '');
-  }
-
-  function onSalesChange() {
-    selSalesId = document.getElementById('sel-sales').value || null;
-    renderAll();
+  // Tanggal di luar jendela awal dimuat saat dipilih
+  async function ensureDateLoaded(iso) {
+    if ((iso >= loadedFrom && iso <= loadedTo) || extraDates.has(iso)) return;
+    const { data, error } = await supabase.from('visit_schedules').select('*').eq('visit_date', iso).order('created_at');
+    if (error) { showToast('Gagal memuat jadwal: ' + error.message, 'error'); return; }
+    const ada = new Set(schedules.map(s => s.id));
+    schedules.push(...(data || []).filter(s => customerById[s.customer_id] && !ada.has(s.id)));
+    extraDates.add(iso);
   }
 
   function salesName(id) {
     return salesUsers.find(u => u.id === id)?.name || '(akun nonaktif)';
   }
 
+  function tokoName(c) {
+    return c.store_name || c.name;
+  }
+
+  function byRoute(a, b) {
+    const oa = a.sort_order ?? 1e9, ob = b.sort_order ?? 1e9;
+    return (oa - ob) || String(a.created_at).localeCompare(String(b.created_at));
+  }
+
+  function rowsFor(salesId, date) {
+    return schedules.filter(s => s.sales_id === salesId && s.visit_date === date).sort(byRoute);
+  }
+
   function renderAll() {
-    renderReview();
-    renderDayTabs();
-    renderDayTable();
-    renderUnscheduledButton();
+    renderReviewBanner();
+    renderSalesChips();
+    renderDateStrip();
+    renderDay();
   }
 
-  // ── TOKO BARU DARI SALES ─────────────────────────────────
-  function renderReview() {
-    const rows = schedules.filter(s => s.needs_review);
-    document.getElementById('review-card').style.display = rows.length ? '' : 'none';
-    document.getElementById('review-count').textContent = rows.length;
-    document.getElementById('review-table').innerHTML = rows.map(s => {
-      const c = customerById[s.customer_id];
-      const salesOpts = salesUsers.map(u => `<option value="${u.id}"${u.id === s.sales_id ? ' selected' : ''}>${escapeHtml(u.name)}</option>`).join('');
-      const dayOpts = [1,2,3,4,5,6,7].map(d => `<option value="${d}"${d === s.day_of_week ? ' selected' : ''}>${HARI[d]}</option>`).join('');
-      return `<tr>
-        <td><div class="font-bold">${escapeHtml(c.store_name || c.name)}</div>
-            <div class="text-muted" style="font-size:12px">${c.store_name ? escapeHtml(c.name) + ' · ' : ''}${escapeHtml(c.address || 'alamat belum diisi')}</div></td>
-        <td style="font-size:12.5px">${escapeHtml(salesName(s.added_by_id || s.sales_id))}<br><span class="text-muted">${formatDate(s.created_at)}</span></td>
-        <td><select class="inline" id="rv-sales-${s.id}">${salesOpts}</select></td>
-        <td><select class="inline" id="rv-day-${s.id}">${dayOpts}</select></td>
-        <td style="white-space:nowrap">
-          <button class="btn btn-success btn-sm" onclick="approveReview('${s.id}')">✓ Oke</button>
-          <button class="btn btn-ghost btn-sm" onclick="deleteSchedule('${s.id}')" title="Hapus dari jadwal">🗑️</button>
-        </td>
-      </tr>`;
-    }).join('');
-  }
-
-  async function approveReview(id) {
-    const sales_id = document.getElementById(`rv-sales-${id}`).value;
-    const day_of_week = Number(document.getElementById(`rv-day-${id}`).value);
-    const { error } = await supabase.from('visit_schedules')
-      .update({ sales_id, day_of_week, needs_review: false }).eq('id', id);
-    if (error) { showToast(conflictMsg(error), 'error'); return; }
-    const s = schedules.find(x => x.id === id);
-    Object.assign(s, { sales_id, day_of_week, needs_review: false });
-    showToast(`Masuk jadwal ${salesName(sales_id)} – ${HARI[day_of_week]} ✅`);
-    renderAll();
-  }
-
-  function conflictMsg(error) {
-    return error.code === '23505'
-      ? 'Toko ini sudah ada di jadwal sales & hari tersebut'
-      : 'Gagal menyimpan: ' + error.message;
-  }
-
-  // ── TAB HARI ─────────────────────────────────────────────
-  function rowsFor(salesId, day) {
-    return schedules.filter(s => s.sales_id === salesId && s.day_of_week === day);
-  }
-
-  function renderDayTabs() {
-    const el = document.getElementById('day-tabs');
-    el.innerHTML = [1,2,3,4,5,6,7].map(d => {
-      const n = selSalesId ? rowsFor(selSalesId, d).length : 0;
-      // Minggu cuma tampil kalau memang ada jadwalnya
-      if (d === 7 && !n && selDay !== 7) return '';
-      const under = n > 0 && n < target;
-      return `<button class="day-tab${d === selDay ? ' active' : ''}${under ? ' under' : ''}" onclick="selectDay(${d})">${HARI[d]}<span class="cnt">${n}</span></button>`;
-    }).join('') + (rowsFor(selSalesId, 7).length || selDay === 7 ? '' :
-      `<button class="day-tab" onclick="selectDay(7)" style="color:#94a3b8">+ Minggu</button>`);
-  }
-
-  function selectDay(d) {
-    selDay = d;
-    renderDayTabs();
-    renderDayTable();
-  }
-
-  function lastPoLabel(customerId) {
-    const f = facts[customerId];
-    // fetchVisitFacts relatif ke hari ini: PO hari ini ada di poOnRef, bukan lastPo
-    const po = f?.poOnRef || f?.lastPo;
-    if (!po) return `<span class="text-muted">— (&gt;${JADWAL_RIWAYAT_HARI} hari)</span>`;
-    const hari = daysBetweenISO(localDateISO(), po.invoice_date);
-    const ket = hari === 0 ? 'hari ini' : `${hari} hari lalu`;
-    return `${formatDate(po.invoice_date)}<br><span class="text-muted" style="font-size:12px">${ket}</span>`;
-  }
-
-  function renderDayTable() {
-    const tbody = document.getElementById('day-table');
-    const title = document.getElementById('day-title');
-    const hint = document.getElementById('day-hint');
-    if (!selSalesId) {
-      title.textContent = '—';
-      hint.textContent = '';
-      tbody.innerHTML = `<tr><td colspan="7" class="text-center text-muted" style="padding:40px">Buat akun sales dulu di halaman Pengaturan</td></tr>`;
+  // ── PILIH SALES ──────────────────────────────────────────
+  function renderSalesChips() {
+    const el = document.getElementById('sales-chips');
+    // Sales + akun lain yang memang sudah punya jadwal (mis. owner ikut turun ke toko)
+    const punyaJadwal = new Set(schedules.map(s => s.sales_id));
+    const list = salesUsers.filter(u => u.role === 'sales' || punyaJadwal.has(u.id) || u.id === selSalesId);
+    if (!list.length) {
+      el.innerHTML = '<span class="text-muted">Belum ada akun sales — buat dulu di menu Pengaturan</span>';
+      selSalesId = null;
       return;
     }
-    const rows = rowsFor(selSalesId, selDay)
-      .map(s => ({ s, c: customerById[s.customer_id] }))
-      .sort((a, b) => (a.c.store_name || a.c.name).localeCompare(b.c.store_name || b.c.name));
+    if (!selSalesId || !list.some(u => u.id === selSalesId)) selSalesId = list[0].id;
+    el.innerHTML = list.map(u =>
+      `<button class="chip${u.id === selSalesId ? ' active' : ''}" onclick="selectSales('${u.id}')">👤 ${escapeHtml(u.name)}</button>`
+    ).join('');
+  }
 
-    title.innerHTML = `${HARI[selDay]} — ${escapeHtml(salesName(selSalesId))} <span class="badge badge-info" style="margin-left:8px">${rows.length} toko</span>`;
-    hint.innerHTML = rows.length < target
-      ? `⚠️ Kurang dari target ${target} toko/hari. Toko yang sudah PO minggu lalu otomatis dilewati minggu ini, jadi jalur sebaiknya berisi lebih dari ${target} toko.`
-      : `Toko yang PO-nya kurang dari ${JADWAL_JEDA_PO_HARI} hari lalu otomatis dilewati minggu ini di HP sales — kecuali yang dicentang <b>Selalu tiap minggu</b> atau punya tagihan jatuh tempo.`;
+  function selectSales(id) {
+    selSalesId = id;
+    localStorage.setItem('jk_sales', id);
+    renderAll();
+    loadDayFacts();
+  }
+
+  // ── PILIH TANGGAL ────────────────────────────────────────
+  function renderDateStrip() {
+    const today = localDateISO();
+    const dates = [];
+    for (let i = -STRIP_BACK; i <= STRIP_FWD; i++) dates.push(addDaysISO(today, i));
+    if (!dates.includes(selDate)) { dates.push(selDate); dates.sort(); }
+
+    document.getElementById('date-strip').innerHTML = dates.map(iso => {
+      const d = parseLocalDate(iso);
+      const n = selSalesId ? rowsFor(selSalesId, iso).length : 0;
+      const cls = [
+        iso === selDate ? 'active' : '',
+        iso === today ? 'is-today' : '',
+        iso < today ? 'past' : '',
+        n ? (n < target ? 'under' : 'has') : '',
+      ].filter(Boolean).join(' ');
+      const top = labelHariRelatif(iso) || HARI[isoDow(d)].slice(0, 3);
+      return `<button class="dchip ${cls}" data-date="${iso}" onclick="selectDate('${iso}')">
+        <span class="d-top">${top}</span>
+        <span class="d-num">${d.getDate()}</span>
+        <span class="d-top">${BLN[d.getMonth()]}</span>
+        <span class="d-cnt">${n || '–'}</span>
+      </button>`;
+    }).join('') +
+      `<label class="dchip-pick" title="Pilih tanggal lain"><span>📅</span>Lainnya
+        <input type="date" onchange="if (this.value) selectDate(this.value)"></label>`;
+  }
+
+  function scrollDateIntoView() {
+    const el = document.querySelector(`.dchip[data-date="${selDate}"]`);
+    if (el) el.scrollIntoView({ inline: 'center', block: 'nearest' });
+  }
+
+  async function selectDate(iso) {
+    selDate = iso;
+    await ensureDateLoaded(iso);
+    renderAll();
+    scrollDateIntoView();
+    loadDayFacts();
+  }
+
+  // ── DAFTAR TOKO DI TANGGAL TERPILIH ──────────────────────
+  function renderDay() {
+    const head = document.getElementById('day-head');
+    const list = document.getElementById('day-list');
+    const actions = document.getElementById('day-actions');
+    if (!selSalesId) {
+      head.innerHTML = 'Pilih sales dulu';
+      list.innerHTML = '';
+      actions.style.display = 'none';
+      return;
+    }
+    actions.style.display = '';
+    const today = localDateISO();
+    const rows = rowsFor(selSalesId, selDate);
+    const rel = labelHariRelatif(selDate);
+    const facts = factsByDate[selDate] || {};
+    const visited = visitedByDate[selDate];
+
+    let warn = '';
+    if (selDate < today) warn = `<div class="dh-warn" style="background:#f1f5f9;color:#475569">Tanggal ini sudah lewat — yang tampil adalah jadwal waktu itu & hasil kunjungannya.</div>`;
+    else if (rows.length && rows.length < target) warn = `<div class="dh-warn">⚠️ Baru ${rows.length} toko, target ${target} toko/hari.</div>`;
+
+    head.innerHTML = `
+      ${rel ? `<div class="dh-rel">${rel}</div>` : ''}
+      <div class="dh-date">${formatTanggalPanjang(selDate)}</div>
+      <div class="dh-sub">👤 ${escapeHtml(salesName(selSalesId))} · <b>${rows.length} toko</b></div>
+      ${warn}`;
 
     if (!rows.length) {
-      tbody.innerHTML = `<tr><td colspan="7" class="text-center text-muted" style="padding:40px">Belum ada toko di hari ${HARI[selDay]}. Klik <b>+ Tambah Toko</b>.</td></tr>`;
+      list.innerHTML = `<div class="jk-empty">
+        <div class="big">🗒️</div>
+        Belum ada toko untuk tanggal ini.<br>
+        Tekan <b>➕ Tambah Toko</b> di bawah,<br>atau <b>📋 Salin</b> daftar dari tanggal lain.
+      </div>`;
       return;
     }
 
-    tbody.innerHTML = rows.map(({ s, c }, i) => {
-      const dayOpts = [1,2,3,4,5,6,7].map(d => `<option value="${d}"${d === s.day_of_week ? ' selected' : ''}>${HARI[d]}</option>`).join('');
-      const lain = schedules.filter(x => x.customer_id === c.id && x.id !== s.id)
-        .map(x => `<span class="chip-sched">${escapeHtml(salesName(x.sales_id))} · ${HARI[x.day_of_week]}</span>`).join('');
-      return `<tr>
-        <td class="text-muted">${i + 1}</td>
-        <td>
-          <div class="font-bold">${escapeHtml(c.store_name || c.name)} ${s.needs_review ? '<span class="chip-new">🆕 belum dicek</span>' : ''}</div>
-          <div class="text-muted" style="font-size:12px">${c.store_name ? escapeHtml(c.name) : ''}${c.phone ? (c.store_name ? ' · ' : '') + escapeHtml(c.phone) : ''}</div>
-          ${lain ? `<div>${lain}</div>` : ''}
-        </td>
-        <td style="font-size:12.5px;max-width:260px">${escapeHtml(c.address || '—')}</td>
-        <td style="font-size:12.5px;white-space:nowrap">${lastPoLabel(c.id)}</td>
-        <td class="text-center"><input type="checkbox" ${s.every_week ? 'checked' : ''} onchange="toggleEveryWeek('${s.id}', this)" style="width:16px;height:16px;cursor:pointer"></td>
-        <td><select class="inline" onchange="moveDay('${s.id}', this)">${dayOpts}</select></td>
-        <td><button class="btn btn-ghost btn-sm" onclick="deleteSchedule('${s.id}')" title="Hapus dari jadwal">🗑️</button></td>
-      </tr>`;
+    list.innerHTML = rows.map((s, i) => {
+      const c = customerById[s.customer_id];
+      const f = facts[c.id];
+      const info = f ? computeVisitStatus(f, selDate).reasons
+        .map(r => `<div class="st-info ${r.tone}">${r.icon} ${escapeHtml(r.text)}</div>`).join('') : '';
+
+      let status = '';
+      if (selDate <= today && f !== undefined && visited) {
+        if (f.poOnRef) status = '<span class="st-status ok">🧾 PO di hari itu</span>';
+        else if (visited.has(c.id)) status = '<span class="st-status ok">✅ Sudah dikunjungi</span>';
+        else if (selDate < today) status = '<span class="st-status no">✗ Tidak ada absen / PO</span>';
+      }
+
+      return `<div class="st-card" id="st-${s.id}">
+        <div class="st-top">
+          <div class="st-no">${i + 1}</div>
+          <div class="st-main">
+            <div class="st-name">${escapeHtml(tokoName(c))} ${s.needs_review ? '<span class="chip-new">🆕 dari sales</span>' : ''}</div>
+            <div class="st-sub">${c.store_name ? escapeHtml(c.name) : ''}${c.phone ? (c.store_name ? ' · ' : '') + escapeHtml(c.phone) : ''}</div>
+            <div class="st-sub">📍 ${escapeHtml(c.address || 'alamat belum diisi')}</div>
+            ${info}
+            ${status}
+          </div>
+        </div>
+        <div class="st-actions">
+          <button onclick="moveOrder('${s.id}', -1)" ${i === 0 ? 'disabled' : ''} title="Naikkan urutan">▲</button>
+          <button onclick="moveOrder('${s.id}', 1)" ${i === rows.length - 1 ? 'disabled' : ''} title="Turunkan urutan">▼</button>
+          <button class="grow" onclick="openMove('${s.id}')">📆 Pindah</button>
+          <button class="grow del" onclick="deleteSchedule('${s.id}')">🗑️ Hapus</button>
+        </div>
+      </div>`;
     }).join('');
   }
 
-  async function toggleEveryWeek(id, cb) {
-    const { error } = await supabase.from('visit_schedules').update({ every_week: cb.checked }).eq('id', id);
-    if (error) { cb.checked = !cb.checked; showToast('Gagal menyimpan: ' + error.message, 'error'); return; }
-    schedules.find(x => x.id === id).every_week = cb.checked;
-    showToast(cb.checked ? 'Toko ini selalu didatangi tiap minggu' : `Toko ini ikut aturan PO (dilewati kalau PO kurang dari ${JADWAL_JEDA_PO_HARI} hari lalu)`);
+  // Tagihan & PO terakhir (relatif tanggal terpilih) + siapa yang sudah diabsen.
+  // Dimuat menyusul supaya daftar langsung tampil.
+  async function loadDayFacts() {
+    if (!selSalesId) return;
+    const seq = ++factsSeq;
+    const date = selDate;
+    const today = localDateISO();
+    const ids = rowsFor(selSalesId, date).map(s => s.customer_id);
+    const cache = factsByDate[date] || (factsByDate[date] = {});
+    const missing = ids.filter(id => !(id in cache));
+    try {
+      const [f, v] = await Promise.all([
+        missing.length ? fetchVisitFacts(missing, date) : Promise.resolve({}),
+        date <= today && !visitedByDate[date] ? fetchVisitedOn(date) : Promise.resolve(null),
+      ]);
+      Object.assign(cache, f);
+      if (v) visitedByDate[date] = v;
+    } catch (err) {
+      console.warn('loadDayFacts:', err.message);
+      return;
+    }
+    if (seq === factsSeq && date === selDate) renderDay();
   }
 
-  async function moveDay(id, sel) {
-    const s = schedules.find(x => x.id === id);
-    const day = Number(sel.value);
-    const { error } = await supabase.from('visit_schedules').update({ day_of_week: day }).eq('id', id);
-    if (error) { sel.value = s.day_of_week; showToast(conflictMsg(error), 'error'); return; }
-    s.day_of_week = day;
-    showToast(`Dipindah ke ${HARI[day]}`);
-    renderAll();
+  async function fetchVisitedOn(iso) {
+    const start = parseLocalDate(iso);
+    const end = new Date(start); end.setDate(end.getDate() + 1);
+    const { data, error } = await fetchAll(() => supabase.from('sales_visits')
+      .select('customer_id')
+      .gte('visited_at', start.toISOString())
+      .lt('visited_at', end.toISOString()));
+    if (error) { console.warn('sales_visits:', error.message); return new Set(); }
+    return new Set((data || []).map(v => v.customer_id).filter(Boolean));
   }
 
+  // ── URUTAN (RUTE) ────────────────────────────────────────
+  async function moveOrder(id, dir) {
+    const rows = rowsFor(selSalesId, selDate);
+    const i = rows.findIndex(s => s.id === id);
+    const j = i + dir;
+    if (i < 0 || j < 0 || j >= rows.length) return;
+    [rows[i], rows[j]] = [rows[j], rows[i]];
+    // Tulis ulang urutan 1..n, cuma baris yang nilainya berubah
+    const changed = [];
+    rows.forEach((s, k) => { if (s.sort_order !== k + 1) changed.push({ s, order: k + 1 }); });
+    const old = changed.map(x => x.s.sort_order);
+    changed.forEach(x => { x.s.sort_order = x.order; });
+    renderDay();
+    document.getElementById(`st-${id}`)?.classList.add('flash');
+
+    const results = await Promise.all(changed.map(x =>
+      supabase.from('visit_schedules').update({ sort_order: x.order }).eq('id', x.s.id)));
+    const err = results.find(r => r.error)?.error;
+    if (err) {
+      changed.forEach((x, k) => { x.s.sort_order = old[k]; });
+      renderDay();
+      showToast('Gagal menyimpan urutan: ' + err.message, 'error');
+    }
+  }
+
+  function nextOrder(salesId, date) {
+    return rowsFor(salesId, date).reduce((m, s) => Math.max(m, s.sort_order || 0), 0) + 1;
+  }
+
+  // ── HAPUS ────────────────────────────────────────────────
   async function deleteSchedule(id) {
-    const s = schedules.find(x => x.id === id);
+    const s = schedules.find(x => x.id === id) || reviewRows.find(x => x.id === id);
+    if (!s) return;
     const c = customerById[s.customer_id];
-    if (!showConfirm(`Hapus ${c.store_name || c.name} dari jadwal ${salesName(s.sales_id)} hari ${HARI[s.day_of_week]}?\n\nData customer tidak ikut terhapus.`)) return;
+    if (!showConfirm(`Hapus ${tokoName(c)} dari jadwal ${salesName(s.sales_id)} tanggal ${formatTanggalPendek(s.visit_date)}?\n\nData toko tidak ikut terhapus.`)) return;
     const { error } = await supabase.from('visit_schedules').delete().eq('id', id);
     if (error) { showToast('Gagal menghapus: ' + error.message, 'error'); return; }
     schedules = schedules.filter(x => x.id !== id);
+    reviewRows = reviewRows.filter(x => x.id !== id);
     showToast('Dihapus dari jadwal');
     renderAll();
+    if (document.getElementById('modal-review').classList.contains('open')) renderReviewList();
   }
 
-  // ── BELUM ADA JADWAL ─────────────────────────────────────
-  function unscheduledCustomers() {
-    const ada = new Set(schedules.map(s => s.customer_id));
-    return customers.filter(c => !ada.has(c.id));
+  // ── MODAL TAMBAH TOKO ────────────────────────────────────
+  // Info bantu memilih: PO terakhir & jadwal terdekat sebelum/sesudah tanggal ini
+  function scheduleHint(customerId) {
+    const lain = schedules.filter(s => s.customer_id === customerId && s.visit_date !== selDate);
+    const before = lain.filter(s => s.visit_date < selDate).sort((a, b) => b.visit_date.localeCompare(a.visit_date))[0];
+    const after = lain.filter(s => s.visit_date > selDate).sort((a, b) => a.visit_date.localeCompare(b.visit_date))[0];
+    const parts = [];
+    const po = lastPoByCust[customerId];
+    if (po) {
+      const n = daysBetweenISO(localDateISO(), po);
+      parts.push(`🧾 PO ${n === 0 ? 'hari ini' : n + ' hari lalu'}`);
+    } else {
+      parts.push(`🧾 belum PO ${JADWAL_RIWAYAT_HARI} hari`);
+    }
+    if (before) parts.push(`📅 terakhir ${formatTanggalPendek(before.visit_date)}${before.sales_id !== selSalesId ? ' (' + escapeHtml(salesName(before.sales_id)) + ')' : ''}`);
+    if (after) parts.push(`📅 nanti ${formatTanggalPendek(after.visit_date)}${after.sales_id !== selSalesId ? ' (' + escapeHtml(salesName(after.sales_id)) + ')' : ''}`);
+    return parts.join(' · ');
   }
 
-  function renderUnscheduledButton() {
-    const n = unscheduledCustomers().length;
-    const btn = document.getElementById('btn-unscheduled');
-    btn.style.display = n ? '' : 'none';
-    btn.textContent = `📋 ${n} toko belum ada jadwal`;
-  }
-
-  // ── MODAL PILIH TOKO ─────────────────────────────────────
-  function openPicker(onlyUnscheduled) {
+  function openPicker() {
     if (!selSalesId) { showToast('Pilih sales dulu', 'warning'); return; }
     pickerChecked = new Set();
     document.getElementById('picker-search').value = '';
-    document.getElementById('picker-only-unscheduled').checked = !!onlyUnscheduled;
-    document.getElementById('picker-title').textContent = `Tambah Toko — ${salesName(selSalesId)}, ${HARI[selDay]}`;
+    document.getElementById('picker-sub').textContent = `${salesName(selSalesId)} · ${formatTanggalPanjang(selDate)}`;
     renderPicker();
     openModal('modal-picker');
-    setTimeout(() => document.getElementById('picker-search').focus(), 100);
+    document.getElementById('picker-list').scrollTop = 0;
   }
 
+  const PICKER_SORTS = [
+    ['az', 'A–Z'],
+    ['po', 'Paling lama tidak PO'],
+    ['baru', 'Toko terbaru'],
+  ];
+
+  function setPickerSort(k) {
+    pickerSort = k;
+    renderPicker();
+    document.getElementById('picker-list').scrollTop = 0;
+  }
+
+  const renderPickerDebounced = debounce(() => renderPicker(), 200);
+
   function renderPicker() {
+    document.getElementById('picker-sort').innerHTML = PICKER_SORTS.map(([k, label]) =>
+      `<button class="chip${k === pickerSort ? ' active' : ''}" onclick="setPickerSort('${k}')">${label}</button>`).join('');
+
     const q = document.getElementById('picker-search').value.trim().toLowerCase();
-    const onlyUnsched = document.getElementById('picker-only-unscheduled').checked;
-    const sudahDiSini = new Set(rowsFor(selSalesId, selDay).map(s => s.customer_id));
-    const adaJadwal = new Set(schedules.map(s => s.customer_id));
+    const sudahDiSini = new Set(rowsFor(selSalesId, selDate).map(s => s.customer_id));
 
     let list = customers.filter(c => {
-      if (onlyUnsched && adaJadwal.has(c.id)) return false;
       if (!q) return true;
       return `${c.name} ${c.store_name || ''} ${c.address || ''} ${c.phone || ''}`.toLowerCase().includes(q);
     });
-    // Belum ada jadwal: yang paling baru dibuat di atas (customer baru dari admin)
-    if (onlyUnsched) list = list.slice().sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+    if (pickerSort === 'az') {
+      list = list.slice().sort((a, b) => tokoName(a).localeCompare(tokoName(b)));
+    } else if (pickerSort === 'po') {
+      // Belum pernah PO (90 hari) paling atas, lalu yang PO-nya paling lama
+      list = list.slice().sort((a, b) => (lastPoByCust[a.id] || '').localeCompare(lastPoByCust[b.id] || ''));
+    } else {
+      list = list.slice().sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+    }
 
-    const LIMIT = 200;
+    const LIMIT = 150;
     const shown = list.slice(0, LIMIT);
-    const el = document.getElementById('picker-list');
-    el.innerHTML = shown.length ? shown.map(c => {
+    const order = [...pickerChecked];
+    document.getElementById('picker-list').innerHTML = shown.length ? shown.map(c => {
       const disabled = sudahDiSini.has(c.id);
-      const tags = schedules.filter(s => s.customer_id === c.id)
-        .map(s => `<span class="chip-sched">${escapeHtml(salesName(s.sales_id))} · ${HARI[s.day_of_week]}</span>`).join('');
-      return `<label class="pick-row${disabled ? ' disabled' : ''}">
-        <input type="checkbox" ${disabled ? 'checked disabled' : (pickerChecked.has(c.id) ? 'checked' : '')} onchange="togglePick('${c.id}', this.checked)">
-        <div style="flex:1;min-width:0">
-          <div style="font-weight:600;font-size:13.5px">${escapeHtml(c.store_name || c.name)}${disabled ? ' <span class="text-muted" style="font-weight:400;font-size:12px">— sudah di hari ini</span>' : ''}</div>
-          <div class="text-muted" style="font-size:12px">${c.store_name ? escapeHtml(c.name) + ' · ' : ''}${escapeHtml(c.address || 'alamat belum diisi')}</div>
-          ${tags ? `<div>${tags}</div>` : (onlyUnsched ? '' : '<div><span class="chip-sched" style="background:#fef3c7;color:#92400e">belum ada jadwal</span></div>')}
+      const checked = pickerChecked.has(c.id);
+      return `<label class="pk-row${disabled ? ' disabled' : ''}${checked ? ' checked' : ''}" data-id="${c.id}">
+        <input type="checkbox" ${disabled ? 'checked disabled' : (checked ? 'checked' : '')} onchange="togglePick('${c.id}', this)">
+        <div class="pk-main">
+          <div class="pk-name">${escapeHtml(tokoName(c))}${disabled ? ' <span class="text-muted" style="font-weight:500;font-size:12.5px">— sudah ada</span>' : ''}</div>
+          <div class="pk-sub">${c.store_name ? escapeHtml(c.name) + ' · ' : ''}${escapeHtml(c.address || 'alamat belum diisi')}</div>
+          <div class="pk-info">${scheduleHint(c.id)}</div>
         </div>
+        <span class="pk-ord">${checked ? order.indexOf(c.id) + 1 : ''}</span>
       </label>`;
-    }).join('') : `<div class="text-center text-muted" style="padding:30px">Tidak ada toko yang cocok</div>`;
-
-    document.getElementById('picker-info').textContent =
-      `${list.length} toko${list.length > LIMIT ? ` (tampil ${LIMIT}, ketik untuk mencari)` : ''}`;
+    }).join('') + (list.length > LIMIT
+      ? `<div class="text-center text-muted" style="padding:16px;font-size:13px">Tampil ${LIMIT} dari ${list.length} toko — ketik nama untuk mencari</div>` : '')
+      : `<div class="text-center text-muted" style="padding:36px 16px;font-size:14.5px">Toko tidak ditemukan.<br>Tekan <b>➕ Toko baru</b> kalau belum terdaftar.</div>`;
     updatePickerButton();
   }
 
-  function togglePick(id, on) {
-    if (on) pickerChecked.add(id); else pickerChecked.delete(id);
+  // Nomor di kanan = urutan dicentang = urutan kunjungan
+  function togglePick(id, cb) {
+    if (cb.checked) pickerChecked.add(id); else pickerChecked.delete(id);
+    const order = [...pickerChecked];
+    document.querySelectorAll('#picker-list .pk-row[data-id]').forEach(row => {
+      const k = order.indexOf(row.dataset.id);
+      if (row.classList.contains('disabled')) return;
+      row.classList.toggle('checked', k >= 0);
+      row.querySelector('.pk-ord').textContent = k >= 0 ? k + 1 : '';
+    });
     updatePickerButton();
   }
 
   function updatePickerButton() {
     const btn = document.getElementById('btn-picker-save');
     btn.disabled = !pickerChecked.size;
-    btn.textContent = pickerChecked.size ? `Tambahkan (${pickerChecked.size})` : 'Tambahkan';
+    btn.textContent = pickerChecked.size ? `Tambahkan ${pickerChecked.size} toko` : 'Centang toko dulu';
+  }
+
+  async function insertSchedules(customerIds, salesId, date) {
+    let order = nextOrder(salesId, date);
+    const rows = customerIds.map(customer_id => ({
+      customer_id, sales_id: salesId, visit_date: date, sort_order: order++,
+      added_by_id: me.session.user.id,
+    }));
+    // ignoreDuplicates: toko yang sudah ada di sales & tanggal itu (mis. dari HP lain) dilewati
+    return supabase.from('visit_schedules')
+      .upsert(rows, { onConflict: 'customer_id,sales_id,visit_date', ignoreDuplicates: true })
+      .select('*');
   }
 
   async function savePicker() {
     if (!pickerChecked.size) return;
     const btn = document.getElementById('btn-picker-save');
     setLoading(btn, true);
-    const rows = [...pickerChecked].map(customer_id => ({
-      customer_id, sales_id: selSalesId, day_of_week: selDay, added_by_id: me.session.user.id,
-    }));
-    // ignoreDuplicates: kalau toko sudah ada di sales & hari ini (mis. tab lain), lewati saja
-    const { data, error } = await supabase.from('visit_schedules')
-      .upsert(rows, { onConflict: 'customer_id,sales_id,day_of_week', ignoreDuplicates: true })
-      .select('*');
+    const { data, error } = await insertSchedules([...pickerChecked], selSalesId, selDate);
     setLoading(btn, false);
     if (error) { showToast('Gagal menyimpan: ' + error.message, 'error'); return; }
     schedules.push(...(data || []));
     closeModal('modal-picker');
-    showToast(`${(data || []).length} toko masuk jadwal ${HARI[selDay]} ✅`);
-    try {
-      Object.assign(facts, await fetchVisitFacts((data || []).map(s => s.customer_id), localDateISO()));
-    } catch (_) { /* kolom PO terakhir saja yang kosong */ }
+    showToast(`${(data || []).length} toko masuk jadwal ✅`);
     renderAll();
+    loadDayFacts();
   }
 
   // ── CUSTOMER BARU DARI MODAL ─────────────────────────────
   function openNewCustomer() {
     ['nc-name', 'nc-store', 'nc-phone', 'nc-address'].forEach(id => { document.getElementById(id).value = ''; });
-    document.getElementById('nc-name').value = document.getElementById('picker-search').value.trim();
+    document.getElementById('nc-store').value = document.getElementById('picker-search').value.trim();
     openModal('modal-new-customer');
-    setTimeout(() => document.getElementById('nc-name').focus(), 100);
+    setTimeout(() => document.getElementById('nc-store').focus(), 100);
   }
 
   async function saveNewCustomer() {
-    const name = document.getElementById('nc-name').value.trim();
-    if (!name) { showToast('Nama customer wajib diisi', 'error'); return; }
+    const store = document.getElementById('nc-store').value.trim();
+    // Nama customer wajib di tabel; kalau cuma nama toko yang diisi, pakai itu
+    const name = document.getElementById('nc-name').value.trim() || store;
+    if (!name) { showToast('Isi nama toko atau nama pemilik', 'error'); return; }
     const btn = document.getElementById('btn-nc-save');
     setLoading(btn, true);
     const { data, error } = await supabase.from('customers').insert({
       name,
-      store_name: document.getElementById('nc-store').value.trim() || null,
+      store_name: store || null,
       phone: document.getElementById('nc-phone').value.trim() || null,
       address: document.getElementById('nc-address').value.trim() || null,
     }).select('id,name,store_name,phone,address,created_at').single();
     setLoading(btn, false);
-    if (error) { showToast('Gagal menambah customer: ' + error.message, 'error'); return; }
+    if (error) { showToast('Gagal menambah toko: ' + error.message, 'error'); return; }
 
     customers.push(data);
     customers.sort((a, b) => a.name.localeCompare(b.name));
     customerById[data.id] = data;
     pickerChecked.add(data.id);
-    document.getElementById('picker-search').value = data.store_name || data.name;
-    document.getElementById('picker-only-unscheduled').checked = false;
+    document.getElementById('picker-search').value = tokoName(data);
     closeModal('modal-new-customer');
     // closeModal mengembalikan scroll body, padahal modal pilih toko masih terbuka
     document.body.style.overflow = 'hidden';
     renderPicker();
-    showToast('Customer baru ditambahkan — tinggal klik Tambahkan');
+    showToast('Toko baru tersimpan & sudah dicentang');
+  }
+
+  // ── SALIN DARI TANGGAL LAIN ──────────────────────────────
+  function openCopy() {
+    if (!selSalesId) { showToast('Pilih sales dulu', 'warning'); return; }
+    document.getElementById('copy-sub').textContent = `Ke: ${salesName(selSalesId)} · ${formatTanggalPanjang(selDate)}`;
+    document.getElementById('copy-sales').innerHTML = salesUsers.map(u =>
+      `<option value="${u.id}"${u.id === selSalesId ? ' selected' : ''}>${escapeHtml(u.name)}</option>`).join('');
+    // Default: hari yang sama minggu lalu
+    document.getElementById('copy-date').value = addDaysISO(selDate, -7);
+    openModal('modal-copy');
+    onCopySourceChange();
+  }
+
+  function renderCopyQuick() {
+    const cur = document.getElementById('copy-date').value;
+    const opts = [[-1, 'Kemarinnya'], [-7, 'Minggu lalu'], [-14, '2 minggu lalu']];
+    document.getElementById('copy-quick').innerHTML = opts.map(([n, label]) => {
+      const iso = addDaysISO(selDate, n);
+      return `<button class="${iso === cur ? 'active' : ''}" onclick="document.getElementById('copy-date').value='${iso}';onCopySourceChange()">${label}<br><span style="font-size:12px;font-weight:500">${formatTanggalPendek(iso)}</span></button>`;
+    }).join('');
+  }
+
+  async function onCopySourceChange() {
+    renderCopyQuick();
+    const date = document.getElementById('copy-date').value;
+    const salesId = document.getElementById('copy-sales').value;
+    const prev = document.getElementById('copy-preview');
+    const btn = document.getElementById('btn-copy-save');
+    copySource = null;
+    btn.disabled = true;
+    btn.textContent = 'Salin';
+    if (!date) { prev.innerHTML = 'Pilih tanggal dulu'; return; }
+    if (date === selDate && salesId === selSalesId) { prev.innerHTML = 'Itu tanggal yang sedang diisi — pilih tanggal lain.'; return; }
+    prev.innerHTML = 'Memuat...';
+    await ensureDateLoaded(date);
+    if (document.getElementById('copy-date').value !== date || document.getElementById('copy-sales').value !== salesId) return;
+
+    const src = rowsFor(salesId, date);
+    const ada = new Set(rowsFor(selSalesId, selDate).map(s => s.customer_id));
+    const baru = src.filter(s => !ada.has(s.customer_id));
+    if (!src.length) {
+      prev.innerHTML = `Tidak ada toko di jadwal ${escapeHtml(salesName(salesId))} tanggal ${formatTanggalPendek(date)}.`;
+      return;
+    }
+    copySource = baru.map(s => s.customer_id);
+    prev.innerHTML = `<b>${src.length} toko</b> di jadwal ${formatTanggalPendek(date)}${src.length - baru.length ? ` — ${src.length - baru.length} sudah ada di tanggal tujuan` : ''}.
+      <ol>${src.map(s => `<li${ada.has(s.customer_id) ? ' style="color:#94a3b8;text-decoration:line-through"' : ''}>${escapeHtml(tokoName(customerById[s.customer_id]))}</li>`).join('')}</ol>`;
+    btn.disabled = !baru.length;
+    btn.textContent = baru.length ? `Salin ${baru.length} toko` : 'Semua sudah ada';
+  }
+
+  async function saveCopy() {
+    if (!copySource?.length) return;
+    const btn = document.getElementById('btn-copy-save');
+    setLoading(btn, true);
+    const { data, error } = await insertSchedules(copySource, selSalesId, selDate);
+    setLoading(btn, false);
+    if (error) { showToast('Gagal menyalin: ' + error.message, 'error'); return; }
+    schedules.push(...(data || []));
+    closeModal('modal-copy');
+    showToast(`${(data || []).length} toko disalin ✅ — hapus yang tidak perlu`);
+    renderAll();
+    loadDayFacts();
+  }
+
+  // ── PINDAH KE TANGGAL / SALES LAIN ───────────────────────
+  function openMove(id) {
+    const s = schedules.find(x => x.id === id);
+    if (!s) return;
+    moveId = id;
+    document.getElementById('move-sub').textContent = tokoName(customerById[s.customer_id]);
+    document.getElementById('move-date').value = addDaysISO(s.visit_date, 1);
+    document.getElementById('move-sales').innerHTML = salesUsers.map(u =>
+      `<option value="${u.id}"${u.id === s.sales_id ? ' selected' : ''}>${escapeHtml(u.name)}</option>`).join('');
+    renderMoveQuick();
+    openModal('modal-move');
+  }
+
+  function renderMoveQuick() {
+    const s = schedules.find(x => x.id === moveId);
+    if (!s) return;
+    const cur = document.getElementById('move-date').value;
+    document.getElementById('move-quick').innerHTML = [1, 2, 7].map(n => {
+      const iso = addDaysISO(s.visit_date, n);
+      const label = n === 7 ? 'Minggu depan' : `+${n} hari`;
+      return `<button class="${iso === cur ? 'active' : ''}" onclick="document.getElementById('move-date').value='${iso}';renderMoveQuick()">${label}<br><span style="font-size:12px;font-weight:500">${formatTanggalPendek(iso)}</span></button>`;
+    }).join('');
+  }
+
+  async function saveMove() {
+    const s = schedules.find(x => x.id === moveId);
+    if (!s) return;
+    const date = document.getElementById('move-date').value;
+    const salesId = document.getElementById('move-sales').value;
+    if (!date) { showToast('Pilih tanggal', 'error'); return; }
+    if (date === s.visit_date && salesId === s.sales_id) { closeModal('modal-move'); return; }
+    const btn = document.getElementById('btn-move-save');
+    setLoading(btn, true);
+    await ensureDateLoaded(date);
+    const sort_order = nextOrder(salesId, date);
+    const { error } = await supabase.from('visit_schedules')
+      .update({ visit_date: date, sales_id: salesId, sort_order }).eq('id', s.id);
+    setLoading(btn, false);
+    if (error) {
+      showToast(error.code === '23505' ? 'Toko ini sudah ada di jadwal sales & tanggal tersebut' : 'Gagal memindahkan: ' + error.message, 'error');
+      return;
+    }
+    Object.assign(s, { visit_date: date, sales_id: salesId, sort_order });
+    closeModal('modal-move');
+    showToast(`Dipindah ke ${salesName(salesId)} · ${formatTanggalPendek(date)}`);
+    renderAll();
+  }
+
+  // ── TOKO BARU DARI SALES ─────────────────────────────────
+  function renderReviewBanner() {
+    const el = document.getElementById('review-banner');
+    el.style.display = reviewRows.length ? '' : 'none';
+    el.innerHTML = `<span style="font-size:22px">🆕</span><span>${reviewRows.length} toko baru didaftarkan sales — perlu dicek</span><span class="rb-arrow">›</span>`;
+  }
+
+  function openReview() {
+    renderReviewList();
+    openModal('modal-review');
+  }
+
+  function renderReviewList() {
+    const el = document.getElementById('review-list');
+    if (!reviewRows.length) {
+      el.innerHTML = '<div class="text-center text-muted" style="padding:36px">Semua sudah dicek 👍</div>';
+      return;
+    }
+    el.innerHTML = reviewRows.map(s => {
+      const c = customerById[s.customer_id];
+      return `<div class="rv-item">
+        <div class="pk-name">${escapeHtml(tokoName(c))}</div>
+        <div class="pk-sub">${c.store_name ? escapeHtml(c.name) + ' · ' : ''}${escapeHtml(c.phone || '')}${c.phone ? ' · ' : ''}${escapeHtml(c.address || 'alamat belum diisi')}</div>
+        <div class="pk-info">Didaftarkan ${escapeHtml(salesName(s.added_by_id || s.sales_id))} · masuk jadwal ${formatTanggalPendek(s.visit_date)}</div>
+        <div class="st-actions">
+          <button style="color:var(--success);border-color:#86efac" onclick="approveReview('${s.id}')">✓ Oke</button>
+          <button class="del" onclick="deleteSchedule('${s.id}')">🗑️ Hapus dari jadwal</button>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  async function approveReview(id) {
+    const { error } = await supabase.from('visit_schedules').update({ needs_review: false }).eq('id', id);
+    if (error) { showToast('Gagal menyimpan: ' + error.message, 'error'); return; }
+    reviewRows = reviewRows.filter(x => x.id !== id);
+    const s = schedules.find(x => x.id === id);
+    if (s) s.needs_review = false;
+    renderReviewList();
+    renderAll();
   }
 
   // ── MODE UJI COBA ────────────────────────────────────────
-  // Selama masih dicoba, tab Hari Ini (dan toko baru otomatis masuk jadwal) cuma
-  // aktif untuk satu akun — mis. akun test sales. Sales lain tidak melihat apa pun.
   function renderVisibleFor() {
     const opt = (v, label) => `<option value="${v}"${v === visibleFor ? ' selected' : ''}>${label}</option>`;
     document.getElementById('sel-visible-for').innerHTML =
@@ -638,35 +1062,31 @@
   }
 
   // ── CETAK (pengganti kertas HVS) ─────────────────────────
-  function printSchedule() {
+  function printDay() {
     if (!selSalesId) { showToast('Pilih sales dulu', 'warning'); return; }
-    const days = [1,2,3,4,5,6,7].filter(d => rowsFor(selSalesId, d).length);
-    if (!days.length) { showToast('Sales ini belum punya jadwal', 'warning'); return; }
-
-    const html = days.map(d => {
-      const rows = rowsFor(selSalesId, d)
-        .map(s => ({ s, c: customerById[s.customer_id] }))
-        .sort((a, b) => (a.c.store_name || a.c.name).localeCompare(b.c.store_name || b.c.name));
-      return `<div class="pr-day">
-        <h3>${HARI[d]} — ${rows.length} toko</h3>
-        <table>
-          <thead><tr><th style="width:24px">No</th><th>Toko</th><th>Alamat</th><th style="width:95px">Telepon</th><th style="width:70px">Ket.</th><th class="ck">✓</th></tr></thead>
-          <tbody>${rows.map(({ s, c }, i) => `<tr>
-            <td>${i + 1}</td>
-            <td><b>${escapeHtml(c.store_name || c.name)}</b>${c.store_name ? `<br>${escapeHtml(c.name)}` : ''}</td>
-            <td>${escapeHtml(c.address || '')}</td>
-            <td>${escapeHtml(c.phone || '')}</td>
-            <td>${s.every_week ? 'Tiap minggu' : ''}</td>
-            <td class="ck"></td>
-          </tr>`).join('')}</tbody>
-        </table>
-      </div>`;
-    }).join('');
+    const rows = rowsFor(selSalesId, selDate);
+    if (!rows.length) { showToast('Belum ada toko di tanggal ini', 'warning'); return; }
+    const facts = factsByDate[selDate] || {};
 
     document.getElementById('print-area').innerHTML = `
       <div class="pr-title">Jadwal Kunjungan — ${escapeHtml(salesName(selSalesId))}</div>
-      <div class="pr-sub">DIANA KOSMETIK · dicetak ${formatDate(new Date())} · Toko yang sudah PO minggu lalu boleh dilewati, kecuali "Tiap minggu" atau ada tagihan jatuh tempo — cek tab "Hari Ini" di HP.</div>
-      ${html}`;
+      <div class="pr-sub">DIANA KOSMETIK · ${formatTanggalPanjang(selDate)} · ${rows.length} toko</div>
+      <table>
+        <thead><tr><th style="width:24px">No</th><th>Toko</th><th>Alamat</th><th style="width:95px">Telepon</th><th style="width:110px">Ket.</th><th class="ck">✓</th></tr></thead>
+        <tbody>${rows.map((s, i) => {
+          const c = customerById[s.customer_id];
+          const f = facts[c.id];
+          const ket = f && f.overdueSum > 0 ? `Tagihan ${formatCurrency(f.overdueSum)}` : '';
+          return `<tr>
+            <td>${i + 1}</td>
+            <td><b>${escapeHtml(tokoName(c))}</b>${c.store_name ? `<br>${escapeHtml(c.name)}` : ''}</td>
+            <td>${escapeHtml(c.address || '')}</td>
+            <td>${escapeHtml(c.phone || '')}</td>
+            <td>${ket}</td>
+            <td class="ck"></td>
+          </tr>`;
+        }).join('')}</tbody>
+      </table>`;
     window.print();
   }
 
