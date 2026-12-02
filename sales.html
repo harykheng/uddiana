@@ -309,9 +309,6 @@
     .tv-reason.muted { color:var(--muted); }
     .tv-actions { display:flex; gap:6px; flex-wrap:wrap; margin-top:10px; }
     .tv-actions a, .tv-actions button { padding:6px 10px; font-size:12px; font-weight:600; border:1px solid var(--border); border-radius:6px; background:#fff; color:var(--primary); text-decoration:none; cursor:pointer; }
-    .tv-done-list summary { cursor:pointer; font-size:13px; font-weight:700; color:#166534; padding:12px 14px; list-style:none; }
-    .tv-done-list summary::-webkit-details-marker { display:none; }
-    .tv-done-row { padding:10px 14px; border-top:1px solid #f1f5f9; font-size:13px; }
 
     .reject-reason-box {
       background: #fef2f2;
@@ -762,10 +759,10 @@
       if (jadwalEnabled) {
         document.getElementById('tab-btn-today').style.display = '';
         document.getElementById('init-loading-text').textContent = 'Memuat jadwal hari ini...';
-        // Sales yang sudah punya jadwal langsung dibuka di tab Hari Ini. todayLoaded
+        // Sales yang punya jadwal hari ini langsung dibuka di tab Hari Ini. todayLoaded
         // baru di-set setelahnya supaya switchTab di sini tidak memuat ulang data.
         await loadToday();
-        switchTab(mySchedules.length ? 'tab-today' : 'tab-new');
+        switchTab(mySchedules.some(s => s.visit_date === localDateISO()) ? 'tab-today' : 'tab-new');
         todayLoaded = true;
       }
     } catch (err) {
@@ -2409,74 +2406,75 @@ function recalcTotal() {
   }
 
   // ─────────────────────────────────────────────────────────────────────────
-  // HARI INI — jadwal kunjungan (visit_schedules, diatur di jadwal-kunjungan.html)
-  // Wajib / sudah PO dihitung di computeVisitStatus() (js/jadwal.js), tidak disimpan.
+  // HARI INI — jadwal kunjungan per tanggal (visit_schedules.visit_date, disusun di
+  // jadwal-kunjungan.html). Semua toko di jadwal tanggal itu didatangi; tagihan &
+  // PO terakhir cuma keterangan (computeVisitStatus() di js/jadwal.js).
   // ─────────────────────────────────────────────────────────────────────────
 
-  let mySchedules = [];
+  let mySchedules = [];     // jadwal sales ini, hari ini s/d TV_HARI_KE_DEPAN hari ke depan
   let todayLoaded = false;
   let jadwalEnabled = false;
-  let tvDay = isoDow(new Date());   // hari yang sedang dilihat (1 = Senin)
+  let tvDate = localDateISO();   // tanggal yang sedang dilihat
   let tvTarget = 12;
   let tvLoadSeq = 0;
-
-  // Tanggal yang dilihat: hari ini, atau hari tsb di 7 hari ke depan (buat intip besok)
-  function tvRefISO() {
-    const today = new Date();
-    const selisih = (tvDay - isoDow(today) + 7) % 7;
-    return addDaysISO(localDateISO(today), selisih);
-  }
+  const TV_HARI_KE_DEPAN = 13;   // intip jadwal sampai 2 minggu ke depan
 
   async function loadToday() {
     const seq = ++tvLoadSeq;
+    const today = localDateISO();
     const [sRes, tRes] = await Promise.all([
-      supabase.from('visit_schedules').select('*').eq('sales_id', currentUser.session.user.id),
+      supabase.from('visit_schedules').select('*')
+        .eq('sales_id', currentUser.session.user.id)
+        .gte('visit_date', today)
+        .lte('visit_date', addDaysISO(today, TV_HARI_KE_DEPAN))
+        .order('sort_order', { ascending: true, nullsFirst: false })
+        .order('created_at'),
       supabase.from('app_settings').select('value').eq('key', 'visit_target_per_day').maybeSingle(),
     ]);
     if (seq !== tvLoadSeq) return;
     if (sRes.error) {
-      // Migration 42 belum dijalankan — tab tetap ada, cuma kosong
+      // Migration 42/52 belum dijalankan — tab tetap ada, cuma kosong
       console.warn('visit_schedules:', sRes.error.message);
       mySchedules = [];
     } else {
       mySchedules = sRes.data || [];
     }
     tvTarget = parseInt(tRes.data?.value) || 12;
+    if (tvDate < today) tvDate = today;   // halaman dibiarkan terbuka lewat tengah malam
     await renderToday();
   }
 
-  function selectTvDay(d) {
-    tvDay = d;
+  function selectTvDate(iso) {
+    tvDate = iso;
     renderToday();
   }
 
   async function renderToday() {
     const seq = ++tvLoadSeq;
-    const todayISO_ = localDateISO();
-    const refISO = tvRefISO();
-    const isToday = refISO === todayISO_;
+    const today = localDateISO();
+    const refISO = tvDate;
+    const isToday = refISO === today;
     const customerById = Object.fromEntries(customers.map(c => [c.id, c]));
 
-    // Pilihan hari: Senin–Sabtu, Minggu cuma kalau ada jadwalnya
-    const todayDow = isoDow(new Date());
-    document.getElementById('tv-days').innerHTML = [1,2,3,4,5,6,7].map(d => {
-      const n = mySchedules.filter(s => s.day_of_week === d).length;
-      if (d === 7 && !n && todayDow !== 7) return '';
-      return `<button class="tv-day${d === tvDay ? ' active' : ''}" onclick="selectTvDay(${d})">${HARI[d]}${n ? ` (${n})` : ''}${d === todayDow ? '<span class="today-dot"></span>' : ''}</button>`;
+    // Pilihan tanggal: hari ini & besok selalu ada, sisanya cuma tanggal yang ada jadwalnya
+    const dates = [];
+    for (let i = 0; i <= TV_HARI_KE_DEPAN; i++) {
+      const iso = addDaysISO(today, i);
+      const n = mySchedules.filter(s => s.visit_date === iso).length;
+      if (i <= 1 || n || iso === tvDate) dates.push({ iso, n });
+    }
+    document.getElementById('tv-days').innerHTML = dates.map(({ iso, n }) => {
+      const label = labelHariRelatif(iso) || formatTanggalPendek(iso);
+      return `<button class="tv-day${iso === tvDate ? ' active' : ''}" onclick="selectTvDate('${iso}')">${label}${n ? ` (${n})` : ''}${iso === today ? '<span class="today-dot"></span>' : ''}</button>`;
     }).join('');
 
     const summaryEl = document.getElementById('tv-summary');
     const listEl = document.getElementById('tv-list');
+    const judul = `<b>${labelHariRelatif(refISO) ? labelHariRelatif(refISO) + ' · ' : ''}${formatTanggalPendek(refISO)}</b>`;
 
-    if (!mySchedules.length) {
-      summaryEl.innerHTML = `<b>Belum ada jadwal kunjungan.</b><br><span style="color:var(--muted)">Minta super admin atur jalur kamu di menu 📅 Jadwal Kunjungan.</span>`;
-      listEl.innerHTML = '';
-      return;
-    }
-
-    const rows = mySchedules.filter(s => s.day_of_week === tvDay && customerById[s.customer_id]);
+    const rows = mySchedules.filter(s => s.visit_date === refISO && customerById[s.customer_id]);
     if (!rows.length) {
-      summaryEl.innerHTML = `<b>${HARI[tvDay]}, ${formatTanggalPendek(refISO).split(', ')[1]}</b> — tidak ada toko di jadwal hari ini.`;
+      summaryEl.innerHTML = `${judul} — belum ada toko di jadwal.<br><span style="color:var(--muted)">Jadwal diisi dari menu 📅 Jadwal Kunjungan.</span>`;
       listEl.innerHTML = isToday ? newStoreButton() : '';
       return;
     }
@@ -2495,29 +2493,26 @@ function recalcTotal() {
       summaryEl.innerHTML = `<span style="color:var(--danger)">Gagal memuat status toko: ${escapeHtml(err.message)}</span>`;
       return;
     }
-    if (seq !== tvLoadSeq) return;   // user sudah pindah hari / tab dimuat ulang
+    if (seq !== tvLoadSeq) return;   // user sudah pindah tanggal / tab dimuat ulang
 
+    // Urutan = urutan rute yang disusun di jadwal-kunjungan.html (sort_order); yang sudah
+    // dikunjungi / PO hari ini turun ke bawah
     const items = rows.map(s => {
-      const st = computeVisitStatus(s, facts[s.customer_id], refISO);
+      const st = computeVisitStatus(facts[s.customer_id], refISO);
       const done = isToday && (visited.has(s.customer_id) || !!st.poOnRef);
       return { s, c: customerById[s.customer_id], st, done };
-    });
+    }).sort((a, b) => a.done - b.done);
 
-    const wajib = items.filter(x => x.st.wajib)
-      .sort((a, b) => (a.done - b.done) || (b.st.priority - a.st.priority));
-    const libur = items.filter(x => !x.st.wajib)
-      .sort((a, b) => b.st.lastPo.invoice_date.localeCompare(a.st.lastPo.invoice_date));
-
-    const doneCount = wajib.filter(x => x.done).length;
-    const kurang = Math.max(0, tvTarget - wajib.length);
-    const pct = wajib.length ? Math.round(doneCount / wajib.length * 100) : 0;
+    const doneCount = items.filter(x => x.done).length;
+    const kurang = Math.max(0, tvTarget - items.length);
+    const pct = Math.round(doneCount / items.length * 100);
 
     summaryEl.innerHTML = `
-      <div><b>${HARI[tvDay]}, ${formatTanggalPendek(refISO).split(', ')[1]}</b>${isToday ? '' : ' <span style="color:var(--muted)">(jadwal berikutnya)</span>'}</div>
-      <div>Wajib dikunjungi: <b>${wajib.length} toko</b> · target ${tvTarget} toko/hari</div>
-      ${isToday ? `<div>Sudah dikunjungi: <b>${doneCount}/${wajib.length}</b></div>
+      <div>${judul}</div>
+      <div>Toko yang dikunjungi: <b>${items.length} toko</b> · target ${tvTarget} toko/hari</div>
+      ${isToday ? `<div>Sudah dikunjungi: <b>${doneCount}/${items.length}</b></div>
         <div class="tv-progress"><div style="width:${pct}%"></div></div>` : ''}
-      ${kurang ? `<div class="tv-short">⚠️ Kurang <b>${kurang} toko</b> dari target — cari toko baru di jalur ini.${isToday ? ' Toko yang kamu daftarkan otomatis masuk jadwal ' + HARI[tvDay] + '.' : ''}</div>` : ''}`;
+      ${kurang && isToday ? `<div class="tv-short">⚠️ Kurang <b>${kurang} toko</b> dari target — cari toko baru di sekitar jalur ini. Toko yang kamu daftarkan otomatis masuk jadwal hari ini.</div>` : ''}`;
 
     const actions = c => {
       const hasCoord = c.latitude != null && c.longitude != null;
@@ -2533,44 +2528,25 @@ function recalcTotal() {
       </div>`;
     };
 
-    const wajibHtml = wajib.map(({ s, c, st, done }) => {
-      let doneBadge = '';
-      if (done) doneBadge = st.poOnRef
-        ? `<span class="badge badge-success">🧾 PO hari ini</span>`
-        : `<span class="badge badge-success">✅ Sudah absen</span>`;
-      return `<div class="tv-item${done ? ' done' : ''}">
-        <div class="tv-item-top">
-          <div style="min-width:0">
-            <div class="tv-name">${escapeHtml(c.store_name || c.name)}${s.needs_review ? ' <span class="badge badge-warning">🆕 baru</span>' : ''}</div>
-            <div class="tv-sub">${c.store_name ? escapeHtml(c.name) + ' · ' : ''}${escapeHtml(c.address || 'alamat belum diisi')}</div>
+    listEl.innerHTML = `<div class="tv-section">Daftar toko (${items.length})</div>` +
+      items.map(({ s, c, st, done }, i) => {
+        let doneBadge = '';
+        if (done) doneBadge = st.poOnRef
+          ? `<span class="badge badge-success">🧾 PO hari ini</span>`
+          : `<span class="badge badge-success">✅ Sudah absen</span>`;
+        return `<div class="tv-item${done ? ' done' : ''}">
+          <div class="tv-item-top">
+            <div style="min-width:0">
+              <div class="tv-name">${i + 1}. ${escapeHtml(c.store_name || c.name)}${s.needs_review ? ' <span class="badge badge-warning">🆕 baru</span>' : ''}</div>
+              <div class="tv-sub">${c.store_name ? escapeHtml(c.name) + ' · ' : ''}${escapeHtml(c.address || 'alamat belum diisi')}</div>
+            </div>
+            ${doneBadge}
           </div>
-          ${doneBadge}
-        </div>
-        ${st.reasons.map(r => `<div class="tv-reason ${r.tone}">${r.icon} ${escapeHtml(r.text)}</div>`).join('')}
-        ${actions(c)}
-      </div>`;
-    }).join('');
-
-    const liburHtml = libur.length ? `
-      <div class="card tv-done-list">
-        <details>
-          <summary>✔️ Sudah PO – kunjungi minggu depan (${libur.length}) ▸</summary>
-          ${libur.map(({ c, st }) => {
-            const po = st.lastPo;
-            const oleh = po.sales_name ? `oleh ${escapeHtml(po.sales_name)}` : 'via admin';
-            return `<div class="tv-done-row">
-              <div style="font-weight:600">${escapeHtml(c.store_name || c.name)}</div>
-              <div class="tv-sub">PO ${formatTanggalPendek(po.invoice_date)} (${st.daysSincePo} hari lalu) · ${formatCurrency(po.total)} · ${oleh}</div>
-            </div>`;
-          }).join('')}
-        </details>
-      </div>` : '';
-
-    listEl.innerHTML =
-      (wajib.length ? `<div class="tv-section">Wajib dikunjungi (${wajib.length})</div>${wajibHtml}` :
-        `<div class="empty-state" style="padding:24px"><div class="icon">🎉</div><h4>Semua toko di jalur ini sudah PO minggu lalu</h4></div>`) +
-      (isToday ? newStoreButton() : '') +
-      liburHtml;
+          ${st.reasons.map(r => `<div class="tv-reason ${r.tone}">${r.icon} ${escapeHtml(r.text)}</div>`).join('')}
+          ${actions(c)}
+        </div>`;
+      }).join('') +
+      (isToday ? newStoreButton() : '');
   }
 
   function newStoreButton() {
@@ -2608,7 +2584,7 @@ function recalcTotal() {
   }
 
   // Toko baru yang didaftarkan sales di lapangan otomatis masuk jadwal sales itu
-  // di hari ini, ditandai needs_review supaya super_admin bisa cek/pindahkan di
+  // tanggal hari ini, ditandai needs_review supaya super_admin bisa cek/pindahkan di
   // jadwal-kunjungan.html. Cuma untuk role sales — admin yang tes di halaman ini
   // tidak ikut mengisi jadwal.
   async function autoScheduleNewStore(customerId) {
@@ -2617,7 +2593,7 @@ function recalcTotal() {
     const { data, error } = await supabase.from('visit_schedules').insert({
       customer_id: customerId,
       sales_id: uid,
-      day_of_week: isoDow(new Date()),
+      visit_date: localDateISO(),
       needs_review: true,
       added_by_id: uid,
     }).select('*').single();
