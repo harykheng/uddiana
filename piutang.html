@@ -6,6 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Piutang - StokManager</title>
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     .aging-card {
@@ -141,6 +142,14 @@
         <select id="filter-customer" onchange="tablePage = 1; renderTable()">
           <option value="">Semua Customer</option>
         </select>
+        <select id="filter-date-basis" onchange="tablePage = 1; renderTable()" title="Tanggal yang difilter">
+          <option value="invoice">Tgl Faktur</option>
+          <option value="due">Jatuh Tempo</option>
+        </select>
+        <div class="date-range-wrap">
+          <input type="text" id="filter-date-range" placeholder="📅 Semua tanggal" readonly>
+          <button type="button" class="date-range-clear" title="Hapus filter tanggal">✕</button>
+        </div>
         <button class="btn btn-ghost btn-sm" onclick="loadData()">🔄 Refresh</button>
       </div>
 
@@ -233,6 +242,8 @@
 
 <div id="print-piutang"></div>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/l10n/id.js"></script>
 <script src="js/config.js"></script>
 <script src="js/utils.js"></script>
 <script src="js/auth.js"></script>
@@ -410,6 +421,9 @@
     const search      = document.getElementById('search-input').value.toLowerCase();
     const agingFilter = document.getElementById('filter-aging').value;
     const custFilter  = document.getElementById('filter-customer').value;
+    const dateBasis   = document.getElementById('filter-date-basis').value;
+    const dateFrom    = dateRange?.from || '';
+    const dateTo      = dateRange?.to || '';
 
     let filtered = allInvoices.filter(inv => {
       if (search && !(inv.invoice_number||'').toLowerCase().includes(search) &&
@@ -417,6 +431,11 @@
           !(inv.customer_name||'').toLowerCase().includes(search)) return false;
       if (agingFilter && agingBucket(inv._daysOverdue) !== agingFilter) return false;
       if (custFilter && inv.customer_id !== custFilter) return false;
+      if (dateFrom) {
+        // invoice_date & _dueDate sama-sama 'YYYY-MM-DD' → dibandingkan sebagai teks
+        const d = String(dateBasis === 'due' ? inv._dueDate : inv.invoice_date).slice(0, 10);
+        if (d < dateFrom || d > dateTo) return false;
+      }
       return true;
     });
 
@@ -656,7 +675,21 @@
     el.addEventListener('click', e => { if (e.target === el && !el.hasAttribute('data-no-overlay-close')) closeModal(el.id); });
   });
 
-  (async () => { const auth = await requireSuperAdmin(); if (!auth) return; await loadData(); })();
+  // Filter rentang tanggal — data sudah dimuat semua, jadi cukup gambar ulang tabel.
+  // "7 hari ke depan" berguna dengan basis Jatuh Tempo (tagihan yang segera jatuh tempo).
+  let dateRange = null;
+  (async () => {
+    const auth = await requireSuperAdmin(); if (!auth) return;
+    dateRange = createDateRangeFilter(document.getElementById('filter-date-range'), () => {
+      tablePage = 1;
+      renderTable();
+    }, { extraPresets: [['7 hari ke depan', () => {
+      const a = new Date(); a.setHours(0, 0, 0, 0);
+      const z = new Date(a); z.setDate(z.getDate() + 7);
+      return [a, z];
+    }]] });
+    await loadData();
+  })();
 </script>
 <script>
   if ('serviceWorker' in navigator) {

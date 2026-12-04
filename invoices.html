@@ -9,15 +9,6 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/tom-select@2/dist/css/tom-select.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.css">
   <style>
-    /* Filter tanggal: 1 kolom rentang (flatpickr mode range) */
-    .date-range-wrap { position:relative; display:inline-flex; align-items:center; }
-    .date-range-wrap #filter-date-range { width:240px; padding-right:30px; cursor:pointer; background:var(--surface); }
-    .date-range-clear { position:absolute; right:6px; border:none; background:none; cursor:pointer; color:var(--text-muted); font-size:14px; padding:2px 4px; display:none; }
-    .date-range-wrap.has-value .date-range-clear { display:block; }
-    .dr-presets { display:flex; flex-wrap:wrap; gap:6px; padding:8px; border-top:1px solid #e5e7eb; }
-    .dr-presets button { flex:1 1 auto; border:1px solid #e5e7eb; background:#f8fafc; border-radius:6px; padding:5px 8px; font-size:12px; cursor:pointer; }
-    .dr-presets button:hover { background:#eff6ff; border-color:#93c5fd; color:#1d4ed8; }
-    @media (max-width:768px) { .date-range-wrap, .date-range-wrap #filter-date-range { width:100%; } }
     .ts-wrapper .ts-control { border:1.5px solid var(--border); border-radius:6px; padding:5px 8px; box-shadow:none; min-height:unset; font-size:12.5px; }
     .ts-wrapper.focus .ts-control,.ts-wrapper.single.input-active .ts-control { border-color:var(--primary); box-shadow:0 0 0 3px rgba(37,99,235,.1); }
     .ts-dropdown { border-radius:8px; border:1.5px solid var(--border); box-shadow:0 8px 24px rgba(0,0,0,.12); font-size:13px; }
@@ -187,7 +178,7 @@
         </select>
         <div class="date-range-wrap" id="date-range-wrap">
           <input type="text" id="filter-date-range" placeholder="📅 Semua tanggal" readonly>
-          <button type="button" class="date-range-clear" onclick="clearDateRange()" title="Hapus filter tanggal">✕</button>
+          <button type="button" class="date-range-clear" title="Hapus filter tanggal">✕</button>
           <input type="hidden" id="filter-date-from">
           <input type="hidden" id="filter-date-to">
         </div>
@@ -1078,78 +1069,21 @@
     document.querySelector('.card')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
-  // ── FILTER TANGGAL: 1 kolom rentang ────────────────────────
-  // Klik tanggal awal lalu tanggal akhir di satu kalender. Nilainya tetap ditulis
-  // ke input hidden filter-date-from / filter-date-to, jadi applyInvoiceFilters()
-  // tidak berubah. Pilih 1 tanggal lalu tutup = filter 1 hari itu saja.
-  let dateRangePicker = null;
+  // ── FILTER TANGGAL: 1 kolom rentang (createDateRangeFilter di utils.js) ──
+  // Nilainya tetap ditulis ke input hidden filter-date-from / filter-date-to,
+  // jadi applyInvoiceFilters() tidak berubah.
+  let dateRange = null;
   function setupDateRangeFilter() {
-    if (typeof flatpickr !== 'function') return;   // CDN gagal → filter tanggal tidak tersedia
-    const ymd = d => flatpickr.formatDate(d, 'Y-m-d');
-    const apply = (from, to) => {
-      const elFrom = document.getElementById('filter-date-from');
-      const elTo   = document.getElementById('filter-date-to');
-      if (elFrom.value === from && elTo.value === to) return;
-      elFrom.value = from; elTo.value = to;
-      document.getElementById('date-range-wrap').classList.toggle('has-value', !!from);
+    dateRange = createDateRangeFilter(document.getElementById('filter-date-range'), (from, to) => {
+      document.getElementById('filter-date-from').value = from;
+      document.getElementById('filter-date-to').value = to;
       loadInvoices();
-    };
-    dateRangePicker = flatpickr('#filter-date-range', {
-      mode: 'range',
-      locale: (flatpickr.l10ns && flatpickr.l10ns.id) || 'default',
-      dateFormat: 'Y-m-d',
-      altInput: false,
-      disableMobile: true,
-      formatDate: (d) => d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }),
-      onChange(dates) {
-        if (dates.length === 2) apply(ymd(dates[0]), ymd(dates[1]));
-      },
-      onClose(dates, _str, fp) {
-        if (dates.length === 1) {
-          fp.setDate([dates[0], dates[0]], false);
-          apply(ymd(dates[0]), ymd(dates[0]));
-        }
-      },
-      onReady(_d, _s, fp) {
-        const today = () => { const d = new Date(); d.setHours(0,0,0,0); return d; };
-        const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
-        const presets = [
-          ['Hari ini',   () => [today(), today()]],
-          ['Kemarin',    () => [addDays(today(), -1), addDays(today(), -1)]],
-          ['7 hari',     () => [addDays(today(), -6), today()]],
-          ['Bulan ini',  () => { const t = today(); return [new Date(t.getFullYear(), t.getMonth(), 1), t]; }],
-          ['Bulan lalu', () => { const t = today(); return [new Date(t.getFullYear(), t.getMonth() - 1, 1), new Date(t.getFullYear(), t.getMonth(), 0)]; }],
-        ];
-        const box = document.createElement('div');
-        box.className = 'dr-presets';
-        presets.forEach(([label, fn]) => {
-          const b = document.createElement('button');
-          b.type = 'button'; b.textContent = label;
-          b.addEventListener('click', () => {
-            const [a, z] = fn();
-            fp.setDate([a, z], false);
-            apply(ymd(a), ymd(z));
-            fp.close();
-          });
-          box.appendChild(b);
-        });
-        fp.calendarContainer.appendChild(box);
-      },
     });
-  }
-
-  function clearDateRange() {
-    dateRangePicker?.clear(false);
-    document.getElementById('filter-date-from').value = '';
-    document.getElementById('filter-date-to').value = '';
-    document.getElementById('date-range-wrap').classList.remove('has-value');
-    loadInvoices();
   }
 
   function clearFilters() {
     ['search-input','filter-date-from','filter-date-to'].forEach(id => document.getElementById(id).value = '');
-    dateRangePicker?.clear(false);
-    document.getElementById('date-range-wrap').classList.remove('has-value');
+    dateRange?.clear(false);
     document.getElementById('filter-status').value = '';
     document.getElementById('filter-sales').value = '';
     document.getElementById('filter-print').value = '';

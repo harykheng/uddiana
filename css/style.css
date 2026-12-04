@@ -738,3 +738,13 @@ textarea { resize: vertical; min-height: 80px; }
 @media (max-width: 768px) {
   .ts-dropdown .option { padding: 11px 12px; }
 }
+
+/* ---- FILTER RENTANG TANGGAL (createDateRangeFilter di utils.js) ---- */
+.date-range-wrap { position: relative; display: inline-flex; align-items: center; }
+.date-range-wrap input { width: 240px; padding-right: 30px; cursor: pointer; background: var(--surface); }
+.date-range-clear { position: absolute; right: 6px; border: none; background: none; cursor: pointer; color: var(--text-muted); font-size: 14px; padding: 2px 4px; display: none; }
+.date-range-wrap.has-value .date-range-clear { display: block; }
+.dr-presets { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px; border-top: 1px solid #e5e7eb; }
+.dr-presets button { flex: 1 1 auto; border: 1px solid #e5e7eb; background: #f8fafc; border-radius: 6px; padding: 5px 8px; font-size: 12px; cursor: pointer; }
+.dr-presets button:hover { background: #eff6ff; border-color: #93c5fd; color: #1d4ed8; }
+@media (max-width: 768px) { .date-range-wrap, .date-range-wrap input { width: 100%; } }

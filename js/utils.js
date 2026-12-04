@@ -534,3 +534,84 @@ function badgeTokoBaru(inv) {
     ? `<span title="Faktur pertama toko ini, tapi termin bukan COD" style="font-size:11px;font-weight:700;color:#b91c1c;background:#fee2e2;border:1px solid #fca5a5;border-radius:4px;padding:1px 6px;white-space:nowrap">🆕 Toko baru · bukan COD</span>`
     : `<span title="Faktur pertama toko ini — wajib COD" style="font-size:11px;font-weight:700;color:#1d4ed8;background:#dbeafe;border:1px solid #93c5fd;border-radius:4px;padding:1px 6px;white-space:nowrap">🆕 Toko baru</span>`;
 }
+
+
+// ── FILTER RENTANG TANGGAL (1 kolom) ─────────────────────────
+// Satu kalender flatpickr mode range: klik tanggal awal lalu akhir. Tombol cepat
+// di bawah kalender, tombol ✕ (.date-range-clear di .date-range-wrap yang sama)
+// untuk hapus. Pilih 1 tanggal lalu tutup = 1 hari itu saja.
+// onChange(from, to) dipanggil dengan 'YYYY-MM-DD' (atau '' kalau dihapus).
+// Halaman wajib memuat flatpickr + l10n/id.js dari CDN; kalau CDN gagal,
+// filter tanggal tidak tersedia tapi halaman tetap jalan.
+// extraPresets: [['Label', () => [Date, Date]], ...] ditambahkan setelah bawaan.
+function createDateRangeFilter(inputEl, onChange, { extraPresets = [] } = {}) {
+  const wrap = inputEl.closest('.date-range-wrap');
+  const state = { from: '', to: '' };
+  const set = (from, to, emit = true) => {
+    if (state.from === from && state.to === to) return;
+    state.from = from; state.to = to;
+    wrap?.classList.toggle('has-value', !!from);
+    if (emit) onChange(from, to);
+  };
+
+  let fp = null;
+  if (typeof flatpickr === 'function') {
+    const ymd = d => flatpickr.formatDate(d, 'Y-m-d');
+    const today = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
+    const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+    const presets = [
+      ['Hari ini',   () => [today(), today()]],
+      ['Kemarin',    () => [addDays(today(), -1), addDays(today(), -1)]],
+      ['7 hari',     () => [addDays(today(), -6), today()]],
+      ['Bulan ini',  () => { const t = today(); return [new Date(t.getFullYear(), t.getMonth(), 1), t]; }],
+      ['Bulan lalu', () => { const t = today(); return [new Date(t.getFullYear(), t.getMonth() - 1, 1), new Date(t.getFullYear(), t.getMonth(), 0)]; }],
+      ...extraPresets,
+    ];
+    fp = flatpickr(inputEl, {
+      mode: 'range',
+      locale: (flatpickr.l10ns && flatpickr.l10ns.id) || 'default',
+      dateFormat: 'Y-m-d',
+      disableMobile: true,
+      formatDate: d => d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }),
+      onChange(dates) {
+        if (dates.length === 2) set(ymd(dates[0]), ymd(dates[1]));
+      },
+      onClose(dates, _str, inst) {
+        if (dates.length === 1) {
+          inst.setDate([dates[0], dates[0]], false);
+          set(ymd(dates[0]), ymd(dates[0]));
+        }
+      },
+      onReady(_d, _s, inst) {
+        const box = document.createElement('div');
+        box.className = 'dr-presets';
+        presets.forEach(([label, fn]) => {
+          const b = document.createElement('button');
+          b.type = 'button'; b.textContent = label;
+          b.addEventListener('click', () => {
+            const [a, z] = fn();
+            inst.setDate([a, z], false);
+            set(ymd(a), ymd(z));
+            inst.close();
+          });
+          box.appendChild(b);
+        });
+        inst.calendarContainer.appendChild(box);
+      },
+    });
+  } else {
+    inputEl.placeholder = 'Filter tanggal tidak tersedia';
+    inputEl.disabled = true;
+  }
+
+  wrap?.querySelector('.date-range-clear')?.addEventListener('click', () => {
+    fp?.clear(false);
+    set('', '');
+  });
+
+  return {
+    get from() { return state.from; },
+    get to()   { return state.to; },
+    clear(emit = true) { fp?.clear(false); set('', '', emit); },
+  };
+}
