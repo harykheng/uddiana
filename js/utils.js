@@ -381,11 +381,16 @@ async function fetchReturnTotals(invoiceIds) {
   const ids = (invoiceIds || []).filter(Boolean);
   if (!ids.length) return map;
   const CHUNK = 200;   // jaga panjang URL query .in()
+  // Potongan diambil paralel (dulu berurutan: 2000 faktur = 10 round-trip antri)
+  const reqs = [];
   for (let i = 0; i < ids.length; i += CHUNK) {
-    const { data, error } = await supabase.from('returns')
+    reqs.push(supabase.from('returns')
       .select('invoice_id,total_return_value')
       .in('invoice_id', ids.slice(i, i + CHUNK))
-      .eq('status', 'approved');
+      .eq('status', 'approved'));
+  }
+  const results = await Promise.all(reqs);
+  for (const { data, error } of results) {
     if (error) { console.error('fetchReturnTotals:', error.message); return map; }
     (data || []).forEach(r => {
       if (!r.invoice_id) return;
