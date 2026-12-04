@@ -45,6 +45,9 @@
     .pay-method-btn.active { border-color:var(--primary); background:var(--primary-light); color:var(--primary); }
     .pay-method-btn .method-icon { font-size:22px; display:block; margin-bottom:4px; }
 
+  .pager-bar { display:flex; align-items:center; justify-content:space-between; padding:12px 16px; border-top:1px solid var(--border); flex-wrap:wrap; gap:8px; }
+  .pager-bar:empty { display:none; }
+
   @media print {
     body > *:not(#print-piutang) { display: none !important; }
     #print-piutang { display: block !important; }
@@ -128,14 +131,14 @@
           <span class="search-icon">🔍</span>
           <input type="text" id="search-input" placeholder="Cari customer, no. faktur..." oninput="handleSearch()">
         </div>
-        <select id="filter-aging" onchange="renderTable()">
+        <select id="filter-aging" onchange="tablePage = 1; renderTable()">
           <option value="">Semua Aging</option>
           <option value="current">Belum Jatuh Tempo</option>
           <option value="30">1–30 Hari</option>
           <option value="60">31–60 Hari</option>
           <option value="90p">>60 Hari</option>
         </select>
-        <select id="filter-customer" onchange="renderTable()">
+        <select id="filter-customer" onchange="tablePage = 1; renderTable()">
           <option value="">Semua Customer</option>
         </select>
         <button class="btn btn-ghost btn-sm" onclick="loadData()">🔄 Refresh</button>
@@ -167,6 +170,7 @@
             </tbody>
           </table>
         </div>
+        <div id="piutang-pagination" class="pager-bar"></div>
       </div>
 
       <!-- PER CUSTOMER SUMMARY -->
@@ -189,6 +193,7 @@
             </tbody>
           </table>
         </div>
+        <div id="summary-pagination" class="pager-bar"></div>
       </div>
     </main>
   </div>
@@ -235,7 +240,48 @@
   let allInvoices = [];
   let currentPayId = null;
   let currentPayMethod = 'cash';
-  const handleSearch = debounce(() => renderTable(), 300);
+  const handleSearch = debounce(() => { tablePage = 1; renderTable(); }, 300);
+
+  // Tabel cuma menggambar 30 baris per halaman. Data piutang tetap diambil
+  // semua (kolom ringan saja) karena kartu aging, ringkasan per customer,
+  // Export XLS & Print PDF harus menghitung seluruh faktur belum lunas.
+  const PAGE_SIZE = 30;
+  let tablePage = 1, summaryPage = 1;
+
+  // Kontrol halaman: Prev 1 … 4 5 6 … 20 Next. onGo = nama fungsi global.
+  function renderPager(elId, page, totalItems, onGo, unit) {
+    const el = document.getElementById(elId);
+    const totalPages = Math.max(1, Math.ceil(totalItems / PAGE_SIZE));
+    if (totalItems <= PAGE_SIZE) { el.innerHTML = ''; return; }
+    const pages = [];
+    for (let i = 1; i <= totalPages; i++) {
+      if (i === 1 || i === totalPages || Math.abs(i - page) <= 2) pages.push(i);
+      else if (pages[pages.length - 1] !== '…') pages.push('…');
+    }
+    const from = (page - 1) * PAGE_SIZE + 1;
+    const to   = Math.min(page * PAGE_SIZE, totalItems);
+    el.innerHTML = `
+      <span style="font-size:12px;color:var(--text-muted)">${from}–${to} dari ${totalItems} ${unit} &nbsp;·&nbsp; Hal ${page} / ${totalPages}</span>
+      <div style="display:flex;gap:4px;flex-wrap:wrap">
+        <button class="btn btn-ghost btn-sm" onclick="${onGo}(${page - 1})" ${page === 1 ? 'disabled' : ''}>‹ Prev</button>
+        ${pages.map(p => p === '…'
+          ? `<span style="padding:4px 2px;font-size:13px;color:var(--text-muted)">…</span>`
+          : `<button class="btn btn-sm ${p === page ? 'btn-primary' : 'btn-ghost'}" onclick="${onGo}(${p})">${p}</button>`
+        ).join('')}
+        <button class="btn btn-ghost btn-sm" onclick="${onGo}(${page + 1})" ${page === totalPages ? 'disabled' : ''}>Next ›</button>
+      </div>`;
+  }
+
+  function goTablePage(p) {
+    tablePage = p;
+    renderTable();
+    document.getElementById('piutang-table').closest('.card').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  function goSummaryPage(p) {
+    summaryPage = p;
+    renderCustomerSummary();
+    document.getElementById('customer-summary-table').closest('.card').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
 
   // ── HELPERS ───────────────────────────────────────────────
   function termDays(term) {
@@ -271,21 +317,50 @@
   }
 
   // ── LOAD ──────────────────────────────────────────────────
-  async function loadData() {
-    const { data, error } = await supabase
-      .from('invoices')
-      .select('id,invoice_number,invoice_date,customer_id,customer_name,store_name,total,paid_amount,cash_paid,transfer_paid,status,payment_term,verification_status,sales_name,notes,payment_date,payment_method')
+  // Semua faktur belum lunas, kolom yang dipakai halaman ini saja. Dulu satu
+  // query tanpa .range() → diam-diam terpotong di 1000 faktur (batas PostgREST).
+  // Halaman ke-2 dst diambil paralel setelah jumlahnya diketahui.
+  async function fetchUnpaidInvoices() {
+    const CHUNK = 1000;
+    const q = (opts) => supabase.from('invoices')
+      .select('id,invoice_number,invoice_date,customer_id,customer_name,store_name,total,paid_amount,payment_term,sales_name', opts)
       .eq('status', 'pending')
       .or('verification_status.is.null,verification_status.eq.approved')
-      .order('invoice_date', { ascending: true });
+      .order('invoice_date', { ascending: true })
+      .order('id', { ascending: true });
+    const first = await q({ count: 'exact' }).range(0, CHUNK - 1);
+    if (first.error) throw first.error;
+    const count = first.count || 0;
+    if (count <= CHUNK) return first.data || [];
+    const rest = [];
+    for (let from = CHUNK; from < count; from += CHUNK) rest.push(q().range(from, from + CHUNK - 1));
+    const results = await Promise.all(rest);
+    const bad = results.find(r => r.error);
+    if (bad) throw bad.error;
+    return (first.data || []).concat(...results.map(r => r.data || []));
+  }
 
-    if (error) { showToast('Gagal memuat: ' + error.message, 'error'); return; }
+  let firstLoad = true;
+  async function loadData() {
+    showFullLoading(firstLoad ? 'Memuat data piutang...' : 'Memperbarui data piutang...');
+    try {
+      await loadDataInner();
+      firstLoad = false;
+    } catch (e) {
+      showToast('Gagal memuat: ' + (e?.message || e), 'error');
+    } finally {
+      hideFullLoading();
+    }
+  }
+
+  async function loadDataInner() {
+    const data = await fetchUnpaidInvoices();
 
     // Retur tidak mengubah invoices.total, jadi tanpa ini piutang kelebihan sebesar
     // nilai barang yang sudah dikembalikan toko.
-    const returByInv = await fetchReturnTotals((data || []).map(i => i.id));
+    const returByInv = await fetchReturnTotals(data.map(i => i.id));
 
-    allInvoices = (data || []).map(inv => ({
+    allInvoices = data.map(inv => ({
       ...inv,
       _daysOverdue: daysOverdue(inv),
       _dueDate: dueDate(inv).toISOString().split('T')[0],
@@ -356,11 +431,17 @@
     const tbody = document.getElementById('piutang-table');
     if (!filtered.length) {
       tbody.innerHTML = `<tr><td colspan="9"><div class="empty-state"><div class="empty-icon">🎉</div><h4>Tidak ada piutang</h4><p>Semua faktur sudah lunas</p></div></td></tr>`;
+      renderPager('piutang-pagination', 1, 0, 'goTablePage', 'faktur');
       return;
     }
 
-    const terminMap = { cod:'COD', '7':'7 Hari', '14':'14 Hari', '15':'15 Hari', '30':'30 Hari', '45':'45 Hari', '60':'60 Hari' };
-    tbody.innerHTML = filtered.map(inv => `
+    const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+    tablePage = Math.min(Math.max(1, tablePage), totalPages);
+    const pageRows = filtered.slice((tablePage - 1) * PAGE_SIZE, tablePage * PAGE_SIZE);
+    renderPager('piutang-pagination', tablePage, filtered.length, 'goTablePage', 'faktur');
+
+    const terminMap = { cod:'COD', '7':'7 Hari', '14':'14 Hari', '15':'15 Hari', '30':'30 Hari', '45':'45 Hari', '60':'60 Hari', '7_days':'7 Hari', '14_days':'14 Hari', '15_days':'15 Hari', '30_days':'30 Hari' };
+    tbody.innerHTML = pageRows.map(inv => `
       <tr>
         <td><strong>${escapeHtml(inv.invoice_number||'—')}</strong></td>
         <td>
@@ -394,11 +475,16 @@
     const tbody = document.getElementById('customer-summary-table');
     if (!rows.length) {
       tbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted" style="padding:20px">Tidak ada data</td></tr>`;
+      renderPager('summary-pagination', 1, 0, 'goSummaryPage', 'customer');
       return;
     }
-    tbody.innerHTML = rows.map((r, i) => `
+    const totalPages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+    summaryPage = Math.min(Math.max(1, summaryPage), totalPages);
+    const offset = (summaryPage - 1) * PAGE_SIZE;
+    renderPager('summary-pagination', summaryPage, rows.length, 'goSummaryPage', 'customer');
+    tbody.innerHTML = rows.slice(offset, offset + PAGE_SIZE).map((r, i) => `
       <tr>
-        <td class="text-muted">${i+1}</td>
+        <td class="text-muted">${offset + i + 1}</td>
         <td><strong>${escapeHtml(r.name)}</strong></td>
         <td class="text-right">${r.count} faktur</td>
         <td class="text-right font-bold">${formatCurrency(r.total)}</td>
@@ -456,15 +542,15 @@
     });
     setLoading(btn, false);
     if (error) { showToast('Gagal: ' + error.message, 'error'); return; }
-    showToast('✅ Faktur berhasil dilunasi');
     closeModal('modal-pay');
-    loadData();
+    await loadData();   // overlay besar sampai daftar terbaru tampil, baru toast
+    showToast('✅ Faktur berhasil dilunasi');
   }
 
   // ── EXPORT ────────────────────────────────────────────────
   function exportXls() {
     if (!allInvoices.length) { showToast('Tidak ada data untuk diekspor', 'error'); return; }
-    const terminMap = { cod:'COD', '7':'7 Hari', '14':'14 Hari', '15':'15 Hari', '30':'30 Hari', '45':'45 Hari', '60':'60 Hari' };
+    const terminMap = { cod:'COD', '7':'7 Hari', '14':'14 Hari', '15':'15 Hari', '30':'30 Hari', '45':'45 Hari', '60':'60 Hari', '7_days':'7 Hari', '14_days':'14 Hari', '15_days':'15 Hari', '30_days':'30 Hari' };
     const bucketLabel = { current:'Belum Jatuh Tempo', '30':'1-30 Hari', '60':'31-60 Hari', '90p':'>60 Hari' };
     const rows = [...allInvoices].sort((a,b) => b._daysOverdue - a._daysOverdue).map(inv => ({
       'No. Faktur':    inv.invoice_number,
@@ -490,7 +576,7 @@
   // ── EXPORT PDF ────────────────────────────────────────────
   function exportPdf() {
     if (!allInvoices.length) { showToast('Tidak ada data piutang', 'error'); return; }
-    const terminMap = { cod:'COD', '7':'7 Hari', '14':'14 Hari', '15':'15 Hari', '30':'30 Hari', '45':'45 Hari', '60':'60 Hari' };
+    const terminMap = { cod:'COD', '7':'7 Hari', '14':'14 Hari', '15':'15 Hari', '30':'30 Hari', '45':'45 Hari', '60':'60 Hari', '7_days':'7 Hari', '14_days':'14 Hari', '15_days':'15 Hari', '30_days':'30 Hari' };
     const total   = allInvoices.reduce((s,i) => s + i._sisa, 0);
     const current = allInvoices.filter(i => i._daysOverdue <= 0);
     const b30     = allInvoices.filter(i => i._daysOverdue > 0 && i._daysOverdue <= 30);
