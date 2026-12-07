@@ -474,6 +474,14 @@
       (inv.sales_name || '').toLowerCase().includes(search) ||
       (inv.store_name || '').toLowerCase().includes(search)
     );
+    // Urut abjad nama toko (A→Z), nama sama → nomor faktur. Filter "Semua":
+    // yang masih Menunggu tetap di atas supaya tidak tenggelam di antara yang sudah diproses
+    const vsRank = { pending: 0, approved: 1, rejected: 2 };
+    filtered.sort((a, b) =>
+      (vsRank[a.verification_status] ?? 3) - (vsRank[b.verification_status] ?? 3) ||
+      ((a.store_name || '').trim() || '\uffff').localeCompare((b.store_name || '').trim() || '\uffff', 'id', { sensitivity: 'base', numeric: true }) ||
+      (a.invoice_number || '').localeCompare(b.invoice_number || '', 'id', { numeric: true })
+    );
 
     document.getElementById('inv-count').textContent = filtered.length;
     renderMobileCards(filtered);
