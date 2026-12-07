@@ -53,6 +53,7 @@ Tidak ada `npm`, `package.json`, `node_modules`, atau compile step. Semua JS/CSS
 ├── retur.html         ← Retur barang
 ├── retur-toko.html    ← Input retur dari toko oleh karyawan gudang (role gudang, layout tablet)
 ├── reports.html       ← Laporan stok (super_admin only)
+├── restock.html       ← Perlu Restock: barang laku yang habis / hampir habis, tampilan HP (super_admin only)
 ├── profit-loss.html   ← Laba rugi (super_admin only)
 ├── piutang.html       ← Piutang (super_admin only)
 ├── laporan-sales.html ← Laporan sales (super_admin only)
@@ -101,6 +102,7 @@ Menu `data-super-admin` hanya tampil untuk `super_admin` (CSS + `body.is-super-a
       <a href="retur.html" class="nav-item">↩️ Retur Barang</a>
       <div class="nav-label">Laporan</div>
       <a href="reports.html" class="nav-item" data-super-admin>📊 Laporan Stok</a>
+      <a href="restock.html" class="nav-item" data-super-admin>🛍️ Perlu Restock</a>
       <a href="profit-loss.html" class="nav-item" data-super-admin>💹 Laba Rugi</a>
       <a href="piutang.html" class="nav-item" data-super-admin>💰 Piutang</a>
       <a href="laporan-sales.html" class="nav-item" data-super-admin>👤 Laporan Sales</a>
@@ -457,6 +459,15 @@ git push -u origin feat/nama-fitur
 - Pagination tabel pergerakan stok (20 per halaman)
 - Super_admin only
 
+### restock.html
+- **Daftar belanja restock untuk pemilik** (super_admin, `requireSuperAdmin()`), dirancang untuk **HP**: kartu per produk, bukan tabel (grid kartu di layar lebar). Cuma daftar — **sengaja tidak ada** tombol daftar belanja / kirim WA / saran jumlah beli, dan tidak ada tanda "sudah dipesan" (pembelian dibeli hari H & diinput di Pembelian besoknya, jadi daftar berubah sendiri)
+- Yang tampil: produk **aktif** yang terjual dalam **90 hari** (`WINDOW_DAYS`) dan **Habis** (stok ≤ 0) atau **Menipis** (stok ÷ laju harian ≤ **7 hari**, `MENIPIS_HARI`). Terjual = `invoice_items` dengan `invoices!inner` `invoice_date` ≥ 90 hari lalu, bukan `cancelled`, bukan `verification_status = 'rejected'` (faktur menunggu verifikasi ikut — stoknya sudah terpotong)
+- **Laju jual dihitung dari hari stoknya ada**, bukan seluruh 90 hari: barang habis tidak bisa terjual (trigger menolak stok minus), jadi pembagi biasa membuat barang yang lama kosong tampak kurang laku. Lama kosong direkonstruksi dari `stock_movements` (`quantity_before`/`quantity_after`, segmen terakhir pakai `products.stock_quantity`); pembagi minimal 7 hari (`MIN_HARI_ADA`). "Habis sejak" = movement terakhir yang menurunkan stok dari > 0 ke ≤ 0. Barang yang kosong > 90 hari tidak muncul (tidak ada penjualan untuk dihitung)
+- Riwayat stok cuma diambil untuk kandidat `stok ≤ total terjual` (laju maksimum = terjual / 7 hari, jadi produk dengan stok lebih besar pasti masih > 7 hari) — query `.in()` dipecah 150 id, paralel
+- Urutan: semua Habis dulu (paling laku per minggu di atas), lalu Menipis (paling cepat habis di atas). Tab Semua / Habis / Menipis + cari nama/SKU
+- **Terakhir beli di**: supplier + tanggal pembelian terakhir yang tidak `cancelled` (`purchase_items` + `purchases!inner`), dimuat menyusul setelah daftar tampil. `supplier_name` kosong → "Nama supplier tidak diisi"
+- Tidak ada migration / fungsi SQL — semua dihitung di browser. Tombol 🔄 Muat ulang (tidak pakai `refreshOnReturn`, query 90 hari cukup berat)
+
 ### split-csv.html
 - Tool mandiri pecah CSV besar, tidak butuh auth
 
@@ -479,7 +490,7 @@ git push -u origin feat/nama-fitur
 | `sales.html` | `requireSales()` | Semua role kecuali gudang (dilempar ke `retur-toko.html`) |
 | `retur-toko.html` | `requireGudang()` | gudang + admin + super_admin |
 | `index.html`, `products.html`, `customers.html`, `invoices.html`, `verify-invoices.html`, `purchases.html`, `stock-out.html`, `retur.html`, `wishlist.html`, `discounts.html`, `katalog-cetak.html` | `requireAdmin()` | admin + super_admin |
-| `reports.html`, `profit-loss.html`, `piutang.html`, `laporan-sales.html`, `settings.html`, `jadwal-kunjungan.html` | `requireSuperAdmin()` | super_admin only |
+| `reports.html`, `restock.html`, `profit-loss.html`, `piutang.html`, `laporan-sales.html`, `settings.html`, `jadwal-kunjungan.html` | `requireSuperAdmin()` | super_admin only |
 
 ## Print Invoice
 
