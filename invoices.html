@@ -1214,7 +1214,7 @@
         </div>
         <div id="disceq-${id}" style="font-size:10px;color:#64748b;margin-top:2px;white-space:nowrap" title="Pembanding: % ↔ Rp per pcs"></div>
       </td>
-      <td style="padding:5px 6px"><input type="text" inputmode="numeric" data-number id="sub-${id}" value="0" style="width:90px;padding:6px 8px;border:1.5px solid var(--primary);border-radius:6px;font-size:12.5px;font-weight:600;color:var(--primary)" oninput="recalcRowFromSubtotal('${id}')" onchange="onSubtotalBlur('${id}')" title="Ubah total baris ini → diskon (% / Rp) menyesuaikan, harga satuan tetap"></td>
+      <td style="padding:5px 6px"><input type="text" inputmode="numeric" data-number id="sub-${id}" value="0" style="width:90px;padding:6px 8px;border:1.5px solid var(--primary);border-radius:6px;font-size:12.5px;font-weight:600;color:var(--primary)" onfocus="snapSubtotalBase('${id}')" oninput="recalcRowFromSubtotal('${id}')" onchange="onSubtotalBlur('${id}')" title="Ubah total baris ini → diskon (% / Rp) menyesuaikan, harga satuan tetap"></td>
       <td style="padding:5px 4px"><button onclick="removeItemRow('${id}')" style="background:none;border:none;cursor:pointer;color:#dc2626;font-size:18px;padding:2px 6px;border-radius:4px;line-height:1">×</button></td>
     `;
     tbody.appendChild(tr);
@@ -1678,8 +1678,37 @@
   // atau harga satuan masih 0 → jatuh ke cara lama: harga satuan yang dihitung ulang.
   // Saat diketik, kolom subtotal tidak ditimpa; begitu keluar dari kolom
   // (onSubtotalBlur) baru ditampilkan subtotal hasil hitung yang sebenarnya.
+  // Harga & diskon baris saat kolom subtotal mulai difokus. Tiap ketikan dihitung dari
+  // keadaan INI, bukan dari hasil ketikan sebelumnya — dulu angka sementara saat
+  // mengetik (4.200 → 42 → 3 → 39 → 39.000) masing-masing menulis diskon / harga
+  // satuan, lalu ketikan berikutnya menumpuk di atasnya (hasil: 90,5%+20,5% dan
+  // harga satuan ikut berubah).
+  function snapSubtotalBase(rowId, e = '') {
+    const tr = document.getElementById(rowId);
+    if (!tr) return;
+    tr.dataset.snapPrice = document.getElementById(`${e}price-${rowId}`)?.value ?? '';
+    tr.dataset.snapDisc  = document.getElementById(`${e}disc-${rowId}`)?.value ?? '';
+    tr.dataset.snapDisc2 = document.getElementById(`${e}disc2-${rowId}`)?.value ?? '';
+    tr.dataset.snapAuto  = tr.dataset.discAuto ?? '1';
+  }
+
   // e: '' = form Buat Faktur, 'e' = modal Edit Faktur (id elemen diawali 'e').
   function recalcRowFromSubtotal(rowId, e = '') {
+    const tr = document.getElementById(rowId);
+    if (tr && tr.dataset.snapPrice !== undefined) {
+      const pEl = document.getElementById(`${e}price-${rowId}`);
+      const dEl = document.getElementById(`${e}disc-${rowId}`);
+      const d2El = document.getElementById(`${e}disc2-${rowId}`);
+      if (pEl) pEl.value = tr.dataset.snapPrice;
+      if (dEl) dEl.value = tr.dataset.snapDisc;
+      if (d2El) d2El.value = tr.dataset.snapDisc2;
+      // Kolom dikosongkan (sedang hapus angka lama) → baris kembali seperti sebelum diedit
+      if (!(document.getElementById(`${e}sub-${rowId}`)?.value || '').trim()) {
+        tr.dataset.discAuto = tr.dataset.snapAuto;
+        updateDiscEq(rowId, e ? 'edisc' : 'disc');
+        return;
+      }
+    }
     const qty      = parseFormattedNumber(document.getElementById(`${e}qty-${rowId}`)?.value) || 1;
     const price    = parseFormattedNumber(document.getElementById(`${e}price-${rowId}`)?.value) || 0;
     const discType = document.getElementById(`${e}disctype-${rowId}`)?.value || 'percent';
@@ -2333,7 +2362,7 @@
         </div>
         <div id="edisceq-${id}" style="font-size:10px;color:#64748b;margin-top:2px;white-space:nowrap" title="Pembanding: % ↔ Rp per pcs"></div>
       </td>
-      <td style="padding:5px 6px"><input type="text" inputmode="numeric" data-number id="esub-${id}" value="${existingItem ? Number(existingItem.subtotal||0).toLocaleString('id-ID') : '0'}" oninput="recalcRowFromSubtotal('${id}', 'e')" onchange="recalcEditInvoiceRow('${id}')" title="Ubah total baris ini → diskon (% / Rp) menyesuaikan, harga satuan tetap" style="width:90px;padding:6px 8px;border:1.5px solid var(--primary);border-radius:6px;font-size:12.5px;font-weight:600;color:var(--primary)"></td>
+      <td style="padding:5px 6px"><input type="text" inputmode="numeric" data-number id="esub-${id}" value="${existingItem ? Number(existingItem.subtotal||0).toLocaleString('id-ID') : '0'}" onfocus="snapSubtotalBase('${id}', 'e')" oninput="recalcRowFromSubtotal('${id}', 'e')" onchange="recalcEditInvoiceRow('${id}')" title="Ubah total baris ini → diskon (% / Rp) menyesuaikan, harga satuan tetap" style="width:90px;padding:6px 8px;border:1.5px solid var(--primary);border-radius:6px;font-size:12.5px;font-weight:600;color:var(--primary)"></td>
       <td style="padding:5px 4px"><button onclick="removeEditItemRow('${id}')" style="background:none;border:none;cursor:pointer;color:#dc2626;font-size:18px;padding:2px 6px;border-radius:4px;line-height:1">×</button></td>
     `;
     tbody.appendChild(tr);
