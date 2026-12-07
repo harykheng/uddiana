@@ -225,7 +225,7 @@ const sisa  = qty % 12;
 // Tampil: "144 pcs (12 lsn)" atau "15 pcs (1 lsn + 3)"
 ```
 
-**Subtotal editable hanya di form Buat Faktur `invoices.html`.** Di `sales.html` & modal Edit Faktur subtotal readonly.  
+**Subtotal editable di form Buat Faktur & modal Edit Faktur `invoices.html`** (admin + super_admin, fungsi sama `recalcRowFromSubtotal(rowId, e)` — `e = 'e'` untuk modal Edit). Di `sales.html` & `verify-invoices.html` subtotal readonly.  
 Saat edit subtotal (harga khusus toko, mis. 12 pcs Rp 240.000 → 237.000) → **harga satuan tetap, diskon yang dihitung ulang** (`recalcRowFromSubtotal()`), mengikuti tipe diskon yang dipilih:
 - `%`: tier 1 yang sudah ada dipertahankan, selisihnya masuk tier 2 (`10%+1,25%`); tier 1 kosong → masuk tier 1. Persen dicari dengan desimal sesedikit mungkin (maks 4) yang menghasilkan subtotal persis (`cariPersenUntukSubtotal()` di `utils.js`, dipakai juga Harga Khusus Toko di `discounts.html`)
 - `Rp`: diskon per pcs = `Math.ceil((qty×harga − subtotal) / qty)`
