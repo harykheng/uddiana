@@ -550,13 +550,24 @@
     }).join('');
   }
 
+  // Barang di modal Detail & Edit diurutkan abjad nama produk (nama sama → SKU)
+  // supaya gampang dicocokkan saat verifikasi. Salinan array — data asli tidak diubah.
+  // openEdit() memakai array hasil ini juga untuk items[idx] di TomSelect, jadi tetap sinkron.
+  function urutAbjadItems(items) {
+    const nama = it => (it.products?.name || productById.get(it.product_id)?.name || '').trim() || '\uffff';
+    return [...(items || [])].sort((a, b) =>
+      nama(a).localeCompare(nama(b), 'id', { sensitivity: 'base', numeric: true }) ||
+      (a.products?.sku || '').localeCompare(b.products?.sku || '', 'id', { numeric: true })
+    );
+  }
+
   function openDetail(id) {
     const inv = allInvoices.find(x => x.id === id);
     if (!inv) return;
     currentInvoiceId = id;
     document.getElementById('modal-detail-title').textContent = inv.invoice_number || 'Detail Faktur';
 
-    const items = inv.invoice_items || [];
+    const items = urutAbjadItems(inv.invoice_items);
     const isPending = inv.verification_status === 'pending';
 
     document.getElementById('modal-detail-body').innerHTML = `
@@ -701,7 +712,7 @@
     currentInvoiceId = id;
     closeModal('modal-detail');
 
-    const items = inv.invoice_items || [];
+    const items = urutAbjadItems(inv.invoice_items);
     document.getElementById('modal-edit-body').innerHTML = `
       <div style="font-size:13px;color:#64748b;margin-bottom:12px">
         Faktur: <strong style="color:#1e293b">${escapeHtml(inv.invoice_number || '—')}</strong> | Sales: <strong style="color:#1e293b">${escapeHtml(inv.sales_name || '—')}</strong>
