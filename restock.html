@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <link rel="icon" href="favicon.ico" type="image/x-icon">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Perlu Restock - StokManager</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    .rs-wrap { max-width: 1200px; margin: 0 auto; }
+    .rs-intro { font-size: 13px; color: var(--text-muted); margin: 0 0 14px; line-height: 1.5; }
+    .rs-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; max-width: 520px; }
+    .rs-stat { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 10px 14px; }
+    .rs-stat.habis { border-color: #fecaca; }
+    .rs-stat.tipis { border-color: #fde68a; }
+    .rs-stat-label { font-size: 12px; font-weight: 600; }
+    .rs-stat.habis .rs-stat-label { color: #7f1d1d; }
+    .rs-stat.tipis .rs-stat-label { color: #78350f; }
+    .rs-stat-val { font-size: 24px; font-weight: 800; line-height: 1.2; }
+    .rs-stat.habis .rs-stat-val { color: #b91c1c; }
+    .rs-stat.tipis .rs-stat-val { color: #b45309; }
+    .rs-stat-val small { font-size: 13px; font-weight: 600; }
+
+    .rs-tools { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 14px; }
+    .rs-tabs { display: flex; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 4px; gap: 4px; }
+    .rs-tab { min-height: 44px; padding: 0 14px; border: 0; border-radius: 9px; background: transparent; color: #475569;
+              font-size: 13.5px; font-weight: 700; font-family: inherit; cursor: pointer; white-space: nowrap; }
+    .rs-tab.active { background: var(--primary); color: #fff; }
+    .rs-search { flex: 1 1 200px; max-width: 320px; min-height: 44px; padding: 0 12px; border: 1.5px solid var(--border);
+                 border-radius: 10px; font-size: 14px; font-family: inherit; outline: none; background: #fff; }
+    .rs-search:focus { border-color: var(--primary); }
+
+    .rs-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 12px; }
+    .rs-card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 14px; }
+    .rs-card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .rs-name { font-size: 16px; font-weight: 700; line-height: 1.3; word-break: break-word; }
+    .rs-sku { font-size: 12px; color: var(--text-muted); margin-top: 3px; }
+    .rs-pill { flex-shrink: 0; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 20px; white-space: nowrap; }
+    .rs-pill.habis { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
+    .rs-pill.tipis { background: #fffbeb; color: #92400e; border: 1px solid #fde68a; }
+    .rs-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+    .rs-fact { background: #f8fafc; border-radius: 8px; padding: 8px 10px; }
+    .rs-fact-label { font-size: 11px; color: var(--text-muted); font-weight: 600; }
+    .rs-fact-val { font-size: 14px; font-weight: 700; }
+    .rs-fact-sub { font-size: 11px; color: var(--text-muted); margin-top: 1px; }
+    .rs-fact-val.habis { color: #b91c1c; }
+    .rs-fact-val.tipis { color: #b45309; }
+    .rs-buy { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border); }
+    .rs-buy-row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+    .rs-supplier { font-size: 15px; font-weight: 700; color: #1e3a8a; word-break: break-word; }
+    .rs-supplier.kosong { color: var(--text-muted); font-weight: 600; font-size: 13px; }
+    .rs-buy-date { font-size: 13px; color: #475569; white-space: nowrap; }
+    .rs-note { font-size: 12px; color: var(--text-muted); margin-top: 16px; line-height: 1.5; }
+
+    @media (max-width: 768px) {
+      .page { padding: 14px !important; }
+      .rs-stats { max-width: none; }
+      .rs-tabs { flex: 1 1 100%; }
+      .rs-tab { flex: 1; padding: 0 6px; }
+      .rs-search { max-width: none; }
+      .rs-list { grid-template-columns: 1fr; }
+      .btn-refresh-label { display: none; }
+    }
+  </style>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon"><img src="logo.png" alt="UD.DIANA" style="width:100%;height:auto;object-fit:contain;border-radius:6px;"></div>
+      <h2>StokManager</h2>
+      <span>Sistem Manajemen Stok</span>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-label">Menu Utama</div>
+      <a href="index.html" class="nav-item"><span class="nav-icon">🏠</span> Dashboard</a>
+      <a href="products.html" class="nav-item"><span class="nav-icon">📦</span> Produk</a>
+      <a href="customers.html" class="nav-item"><span class="nav-icon">👥</span> Customers</a>
+      <div class="nav-label">Transaksi</div>
+      <a href="invoices.html" class="nav-item"><span class="nav-icon">🧾</span> Faktur Penjualan</a>
+      <a href="verify-invoices.html" class="nav-item"><span class="nav-icon">✅</span> Verifikasi Faktur</a>
+      <a href="purchases.html" class="nav-item"><span class="nav-icon">🛒</span> Pembelian/Masuk Barang</a>
+      <a href="stock-out.html" class="nav-item"><span class="nav-icon">📤</span> Keluar Barang</a>
+      <a href="retur.html" class="nav-item"><span class="nav-icon">↩️</span> Retur Barang</a>
+      <a href="stock-opname.html" class="nav-item" data-super-admin><span class="nav-icon">📋</span> Stock Opname</a>
+      <a href="scan-opname.html" class="nav-item"><span class="nav-icon">📷</span> Scan Opname</a>
+      <div class="nav-label">Laporan</div>
+      <a href="reports.html" class="nav-item"><span class="nav-icon">📊</span> Laporan Stok</a>
+      <a href="restock.html" class="nav-item active" data-super-admin><span class="nav-icon">🛍️</span> Perlu Restock</a>
+      <a href="profit-loss.html" class="nav-item" data-super-admin><span class="nav-icon">💹</span> Laba Rugi</a>
+      <a href="piutang.html" class="nav-item" data-super-admin><span class="nav-icon">💰</span> Piutang</a>
+      <a href="laporan-sales.html" class="nav-item" data-super-admin><span class="nav-icon">👤</span> Laporan Sales</a>
+      <a href="jadwal-kunjungan.html" class="nav-item" data-super-admin><span class="nav-icon">📅</span> Jadwal Kunjungan</a>
+      <div class="nav-label">Admin</div>
+      <a href="wishlist.html" class="nav-item"><span class="nav-icon">⭐</span> Wishlist</a>
+      <a href="discounts.html" class="nav-item"><span class="nav-icon">🏷️</span> Diskon Produk</a>
+      <a href="settings.html" class="nav-item" data-super-admin><span class="nav-icon">⚙️</span> Pengaturan</a>
+    </nav>
+    <div class="sidebar-footer">© 2025 StokManager</div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="topbar-title">
+        <h1>Perlu Restock</h1>
+        <p>Barang laku yang sudah habis atau hampir habis</p>
+      </div>
+      <div class="topbar-right">
+        <button class="btn btn-ghost btn-sm" onclick="loadData()">🔄<span class="btn-refresh-label"> Muat ulang</span></button>
+        <div class="user-avatar">A</div>
+      </div>
+    </header>
+
+    <main class="page">
+      <div class="rs-wrap">
+        <p class="rs-intro">Barang yang terjual dalam 90 hari terakhir dan stoknya sudah habis, atau akan habis dalam 7 hari menurut kecepatan jualnya. Paling mendesak di atas.</p>
+
+        <div class="rs-stats">
+          <div class="rs-stat habis">
+            <div class="rs-stat-label">Sudah habis</div>
+            <div class="rs-stat-val"><span id="count-habis">–</span> <small>produk</small></div>
+          </div>
+          <div class="rs-stat tipis">
+            <div class="rs-stat-label">Habis ≤ 7 hari lagi</div>
+            <div class="rs-stat-val"><span id="count-tipis">–</span> <small>produk</small></div>
+          </div>
+        </div>
+
+        <div class="rs-tools">
+          <div class="rs-tabs" role="tablist">
+            <button class="rs-tab active" data-tab="semua" onclick="setTab('semua')">Semua (<span id="tab-semua">0</span>)</button>
+            <button class="rs-tab" data-tab="habis" onclick="setTab('habis')">Habis (<span id="tab-habis">0</span>)</button>
+            <button class="rs-tab" data-tab="tipis" onclick="setTab('tipis')">Menipis (<span id="tab-tipis">0</span>)</button>
+          </div>
+          <input type="search" id="rs-search" class="rs-search" placeholder="Cari nama / SKU..." aria-label="Cari produk" oninput="handleSearch()">
+        </div>
+
+        <div id="rs-list" class="rs-list">
+          <div class="empty-state" style="grid-column:1/-1"><div class="empty-icon">⏳</div><h4>Memuat data...</h4><p>Menghitung penjualan 90 hari terakhir</p></div>
+        </div>
+
+        <p class="rs-note">Faktur batal dan faktur yang ditolak verifikasi tidak dihitung. Produk nonaktif tidak ditampilkan. "Laku" dihitung dari hari-hari saat stoknya ada, jadi barang yang lama kosong tidak terlihat kurang laku. Barang yang sudah kosong lebih dari 90 hari tidak muncul karena tidak ada penjualan untuk dihitung.</p>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script src="js/config.js"></script>
+<script src="js/utils.js"></script>
+<script src="js/auth.js"></script>
+<script>
+  // ── Aturan halaman ──────────────────────────────────────────────
+  const WINDOW_DAYS  = 90;  // penjualan yang dihitung
+  const MENIPIS_HARI = 7;   // stok habis dalam ≤ N hari = Menipis
+  const MIN_HARI_ADA = 7;   // pembagi minimal, supaya laku 1-2 hari tidak meledak jadi angka per minggu besar
+  const DAY_MS = 86400000;
+
+  let rows = [];            // hasil hitung, sudah urut paling mendesak
+  let lastBuy = new Map();  // product_id → { supplier_name, purchase_date }
+  let currentTab = 'semua';
+  let loadSeq = 0;
+
+  const handleSearch = debounce(() => render(), 250);
+
+  // Tanggal lokal (bukan UTC) — pagi WIB todayISO() masih tanggal kemarin
+  function localDateISO(d = new Date()) {
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+
+  async function init() {
+    const auth = await requireSuperAdmin();
+    if (!auth) return;
+    loadData();
+  }
+
+  function chunk(arr, n) {
+    const out = [];
+    for (let i = 0; i < arr.length; i += n) out.push(arr.slice(i, i + n));
+    return out;
+  }
+
+  async function loadData() {
+    const seq = ++loadSeq;
+    const now = new Date();
+    const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - WINDOW_DAYS);
+    const fromDate = localDateISO(start);
+    const startMs = start.getTime();
+    const nowMs = now.getTime();
+
+    try {
+      // 1) Produk aktif + penjualan 90 hari (faktur batal dibuang di query, ditolak di bawah)
+      const [prodRes, saleRes] = await Promise.all([
+        fetchAll(() => supabase.from('products')
+          .select('id,name,sku,unit,stock_quantity')
+          .eq('is_active', true).order('id')),
+        fetchAll(() => supabase.from('invoice_items')
+          .select('product_id,quantity,invoices!inner(invoice_date,status,verification_status)')
+          .gte('invoices.invoice_date', fromDate)
+          .neq('invoices.status', 'cancelled')
+          .order('id')),
+      ]);
+      if (prodRes.error) throw prodRes.error;
+      if (saleRes.error) throw saleRes.error;
+      if (seq !== loadSeq) return;
+
+      const sold = new Map();
+      for (const it of saleRes.data) {
+        const inv = it.invoices;
+        if (!it.product_id || !inv || inv.status === 'cancelled' || inv.verification_status === 'rejected') continue;
+        sold.set(it.product_id, (sold.get(it.product_id) || 0) + (Number(it.quantity) || 0));
+      }
+
+      // 2) Kandidat: laku & stok ≤ total terjual. Laju harian paling besar = terjual / MIN_HARI_ADA,
+      //    jadi produk dengan stok > terjual pasti masih cukup > 7 hari — tidak perlu riwayat stoknya.
+      const candidates = prodRes.data.filter(p => {
+        const s = sold.get(p.id) || 0;
+        return s > 0 && Number(p.stock_quantity) <= s;
+      });
+
+      // 3) Riwayat stok 90 hari kandidat → berapa lama stoknya kosong & sejak kapan habis
+      const moves = new Map();
+      const moveRes = await Promise.all(chunk(candidates.map(p => p.id), 150).map(ids =>
+        fetchAll(() => supabase.from('stock_movements')
+          .select('id,product_id,quantity_before,quantity_after,created_at')
+          .in('product_id', ids)
+          .gte('created_at', start.toISOString())
+          .order('created_at').order('id'))
+      ));
+      for (const r of moveRes) {
+        if (r.error) throw r.error;
+        for (const m of r.data) {
+          if (!moves.has(m.product_id)) moves.set(m.product_id, []);
+          moves.get(m.product_id).push(m);
+        }
+      }
+      if (seq !== loadSeq) return;
+
+      const hasil = [];
+      for (const p of candidates) {
+        const stock = Number(p.stock_quantity) || 0;
+        const total = sold.get(p.id);
+        const list = moves.get(p.id) || [];
+
+        // Lama stok kosong selama periode. Segmen terakhir pakai stok sekarang (sumber paling benar).
+        let level = list.length ? Number(list[0].quantity_before) : stock;
+        let t = startMs, zeroMs = 0, habisSejak = null;
+        for (const m of list) {
+          const mt = new Date(m.created_at).getTime();
+          if (level <= 0) zeroMs += Math.max(0, mt - t);
+          if (Number(m.quantity_before) > 0 && Number(m.quantity_after) <= 0) habisSejak = mt;
+          level = Number(m.quantity_after);
+          t = mt;
+        }
+        if (stock <= 0) zeroMs += Math.max(0, nowMs - t);
+
+        const hariAda = Math.max(MIN_HARI_ADA, (nowMs - startMs - zeroMs) / DAY_MS);
+        const perHari = total / hariAda;
+
+        if (stock <= 0) {
+          hasil.push({ p, status: 'habis', total, perMinggu: perHari * 7, habisSejak });
+        } else {
+          const sisaHari = stock / perHari;
+          if (sisaHari <= MENIPIS_HARI) hasil.push({ p, status: 'tipis', total, perMinggu: perHari * 7, sisaHari });
+        }
+      }
+
+      // Habis dulu (paling laku di atas), lalu menipis (paling cepat habis di atas)
+      hasil.sort((a, b) => {
+        if (a.status !== b.status) return a.status === 'habis' ? -1 : 1;
+        if (a.status === 'habis') return b.perMinggu - a.perMinggu;
+        return a.sisaHari - b.sisaHari || b.perMinggu - a.perMinggu;
+      });
+
+      rows = hasil;
+      lastBuy = new Map();
+      render();
+      loadLastPurchases(seq);
+    } catch (e) {
+      if (seq !== loadSeq) return;
+      console.error(e);
+      document.getElementById('rs-list').innerHTML =
+        `<div class="empty-state" style="grid-column:1/-1"><div class="empty-icon">⚠️</div><h4>Gagal memuat data</h4><p>${escapeHtml(e.message || String(e))}</p></div>`;
+      showToast('Gagal memuat: ' + (e.message || e), 'error');
+    }
+  }
+
+  // Pembelian terakhir (bukan batal) tiap produk di daftar — dimuat menyusul supaya daftar tidak tertahan
+  async function loadLastPurchases(seq) {
+    const ids = rows.map(r => r.p.id);
+    if (!ids.length) return;
+    try {
+      const res = await Promise.all(chunk(ids, 150).map(part =>
+        fetchAll(() => supabase.from('purchase_items')
+          .select('id,product_id,purchases!inner(supplier_name,purchase_date,created_at,status)')
+          .in('product_id', part)
+          .neq('purchases.status', 'cancelled')
+          .order('id'))
+      ));
+      if (seq !== loadSeq) return;
+      const map = new Map();
+      for (const r of res) {
+        if (r.error) throw r.error;
+        for (const row of r.data) {
+          const po = row.purchases;
+          if (!po || po.status === 'cancelled') continue;
+          const cur = map.get(row.product_id);
+          if (!cur || po.purchase_date > cur.purchase_date
+              || (po.purchase_date === cur.purchase_date && po.created_at > cur.created_at)) {
+            map.set(row.product_id, po);
+          }
+        }
+      }
+      lastBuy = map;
+      lastBuy.loaded = true;
+      render();
+    } catch (e) {
+      console.warn('Gagal memuat pembelian terakhir:', e);
+      lastBuy = new Map();
+      lastBuy.failed = true;
+      render();
+    }
+  }
+
+  function setTab(tab) {
+    currentTab = tab;
+    document.querySelectorAll('.rs-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+    render();
+  }
+
+  function qtyLabel(qty, unit) {
+    const u = unit || 'pcs';
+    if (u !== 'pcs' || qty < 12) return `${qty} ${u}`;
+    const lsn = Math.floor(qty / 12), sisa = qty % 12;
+    return `${qty} pcs (${lsn} lsn${sisa ? ' + ' + sisa : ''})`;
+  }
+
+  function perMingguLabel(v) {
+    if (v < 1) return '< 1';
+    return '± ' + Math.round(v).toLocaleString('id-ID');
+  }
+
+  function habisSejakLabel(ms) {
+    if (!ms) return { val: '—', sub: '' };
+    const d = new Date(ms);
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    const that = new Date(d); that.setHours(0, 0, 0, 0);
+    const hari = Math.round((today - that) / DAY_MS);
+    const val = hari <= 0 ? 'Hari ini' : hari === 1 ? 'Kemarin' : `${hari} hari lalu`;
+    return { val, sub: formatDate(localDateISO(d)) };
+  }
+
+  function sisaHariLabel(h) {
+    if (h < 1) return 'Hari ini / besok';
+    return `± ${Math.round(h)} hari lagi`;
+  }
+
+  function cardHtml(r) {
+    const p = r.p, unit = p.unit || 'pcs';
+    const habis = r.status === 'habis';
+    const stockQty = Number(p.stock_quantity) || 0;
+    const pill = habis ? 'Habis' : `Sisa ${stockQty} ${escapeHtml(unit)}`;
+    let whenLabel, whenVal, whenSub = '';
+    if (habis) {
+      const w = habisSejakLabel(r.habisSejak);
+      whenLabel = 'Habis sejak'; whenVal = w.val; whenSub = w.sub;
+    } else {
+      whenLabel = 'Perkiraan habis'; whenVal = sisaHariLabel(r.sisaHari);
+    }
+
+    let buyHtml;
+    const po = lastBuy.get(p.id);
+    if (po) {
+      const nama = (po.supplier_name || '').trim();
+      buyHtml = `<div class="rs-buy-row">
+          <span class="rs-supplier${nama ? '' : ' kosong'}">${nama ? escapeHtml(nama) : 'Nama supplier tidak diisi'}</span>
+          <span class="rs-buy-date">${formatDate(po.purchase_date)}</span>
+        </div>`;
+    } else if (lastBuy.loaded) {
+      buyHtml = `<div class="rs-supplier kosong">Belum ada catatan pembelian</div>`;
+    } else if (lastBuy.failed) {
+      buyHtml = `<div class="rs-supplier kosong">Gagal dimuat — tekan Muat ulang</div>`;
+    } else {
+      buyHtml = `<div class="rs-supplier kosong">Memuat...</div>`;
+    }
+
+    return `<div class="rs-card">
+      <div class="rs-card-top">
+        <div style="min-width:0">
+          <div class="rs-name">${escapeHtml(p.name)}</div>
+          <div class="rs-sku">${escapeHtml(p.sku || '')}</div>
+        </div>
+        <span class="rs-pill ${r.status}">${pill}</span>
+      </div>
+      <div class="rs-facts">
+        <div class="rs-fact">
+          <div class="rs-fact-label">Laku</div>
+          <div class="rs-fact-val">${perMingguLabel(r.perMinggu)} ${escapeHtml(unit)}/minggu</div>
+          <div class="rs-fact-sub">${escapeHtml(qtyLabel(r.total, unit))} / 90 hari</div>
+        </div>
+        <div class="rs-fact">
+          <div class="rs-fact-label">${whenLabel}</div>
+          <div class="rs-fact-val ${r.status}">${whenVal}</div>
+          ${whenSub ? `<div class="rs-fact-sub">${whenSub}</div>` : ''}
+        </div>
+      </div>
+      <div class="rs-buy">
+        <div class="rs-fact-label">Terakhir beli di</div>
+        ${buyHtml}
+      </div>
+    </div>`;
+  }
+
+  function render() {
+    const nHabis = rows.filter(r => r.status === 'habis').length;
+    const nTipis = rows.length - nHabis;
+    document.getElementById('count-habis').textContent = nHabis;
+    document.getElementById('count-tipis').textContent = nTipis;
+    document.getElementById('tab-semua').textContent = rows.length;
+    document.getElementById('tab-habis').textContent = nHabis;
+    document.getElementById('tab-tipis').textContent = nTipis;
+
+    const q = document.getElementById('rs-search').value.trim().toLowerCase();
+    const list = rows.filter(r =>
+      (currentTab === 'semua' || r.status === currentTab) &&
+      (!q || (r.p.name || '').toLowerCase().includes(q) || (r.p.sku || '').toLowerCase().includes(q))
+    );
+
+    const el = document.getElementById('rs-list');
+    if (!list.length) {
+      const msg = q ? 'Tidak ada produk yang cocok dengan pencarian'
+        : rows.length ? 'Tidak ada produk di kategori ini'
+        : 'Semua barang yang laku stoknya masih cukup';
+      el.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><div class="empty-icon">✅</div><h4>Tidak ada yang perlu direstock</h4><p>${msg}</p></div>`;
+      return;
+    }
+    el.innerHTML = list.map(cardHtml).join('');
+  }
+
+  init();
+</script>
+</body>
+</html>
