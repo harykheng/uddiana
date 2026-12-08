@@ -320,6 +320,15 @@
       margin-top: 8px;
     }
     .newstore-cod { background:#eff6ff; border:1px solid #93c5fd; border-radius:8px; padding:8px 12px; margin:-4px 0 12px; font-size:13px; color:#1e40af; }
+
+    /* Safari iPhone otomatis nge-zoom tiap kolom isian di-tap kalau font-size
+       < 16px. Halaman ini tidak memuat css/style.css, jadi aturannya disalin
+       dari sana. JANGAN diganti maximum-scale=1 di meta viewport — itu
+       mematikan cubit-zoom di Android */
+    @media (max-width: 768px) {
+      input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]),
+      select, textarea, .ts-wrapper .ts-control, .ts-wrapper .ts-control input { font-size: 16px !important; }
+    }
   </style>
 </head>
 <body>

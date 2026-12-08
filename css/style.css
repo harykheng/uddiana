@@ -663,6 +663,17 @@ textarea { resize: vertical; min-height: 80px; }
 
   .page { padding: 16px; }
   .filter-bar { flex-wrap: wrap; gap: 8px; }
+  /* Kotak cari 1 baris penuh di HP — di semua halaman ia diberi inline
+     max-width (280–360px), dan select di sebelahnya min-width 140px, jadi
+     di layar sempit kotak cari terjepit tinggal ~120px */
+  .filter-bar .search-input-wrap { flex: 1 1 100% !important; max-width: none !important; }
+  .filter-bar select { flex: 1 1 140px; }
+  /* Safari iPhone otomatis nge-zoom halaman tiap kolom isian di-tap kalau
+     font-size-nya < 16px (default kita 13.5px, banyak juga inline 12.5–13px).
+     !important supaya inline style ikut. JANGAN diganti maximum-scale=1 di
+     meta viewport — itu mematikan cubit-zoom di Android */
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]),
+  select, textarea, .ts-control, .ts-control input { font-size: 16px !important; }
   .form-row { grid-template-columns: 1fr; }
   .table-wrap { overflow-x: auto; }
 }
