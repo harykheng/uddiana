@@ -663,6 +663,11 @@ textarea { resize: vertical; min-height: 80px; }
 
   .page { padding: 16px; }
   .filter-bar { flex-wrap: wrap; gap: 8px; }
+  /* Kotak cari 1 baris penuh di HP — di semua halaman ia diberi inline
+     max-width (280–360px), dan select di sebelahnya min-width 140px, jadi
+     di layar sempit kotak cari terjepit tinggal ~120px */
+  .filter-bar .search-input-wrap { flex: 1 1 100% !important; max-width: none !important; }
+  .filter-bar select { flex: 1 1 140px; }
   .form-row { grid-template-columns: 1fr; }
   .table-wrap { overflow-x: auto; }
 }
