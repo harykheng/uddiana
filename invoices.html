@@ -1115,7 +1115,7 @@
           </div>` : ''}
         </td>
         <td class="inv-c-toko"><strong>${escapeHtml(namaTokoFaktur(inv.store_name, inv.customer_name)) || '—'}</strong></td>
-        <td class="inv-c-date">${formatDate(inv.invoice_date)}<span class="inv-m-only"> · ${termin}</span></td>
+        <td class="inv-c-date">${formatDate(inv.invoice_date)}<span class="inv-m-only"> <span class="inv-term" style="margin-left:4px">${termin}</span></span></td>
         <td class="inv-c-term"><span class="inv-term">${termin}</span></td>
         <td class="inv-c-total text-right font-bold">
           ${formatCurrency(inv.total)}

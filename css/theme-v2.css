@@ -179,9 +179,10 @@ body.ui-v2 .inv-flags > span {
   font-size: 11px !important; font-weight: 600 !important; white-space: nowrap;
 }
 body.ui-v2 .inv-flags .ico { width: 12px; height: 12px; }
-body.ui-v2 .inv-flags .flag-print { background: var(--wait-soft); color: var(--wait); }
+/* Belum dicetak: amber pekat + garis supaya kelihatan di antara baris (dulu terlalu pucat) */
+body.ui-v2 .inv-flags .flag-print { background: #FEF3C7 !important; color: #92400E !important; border: 1px solid #F59E0B !important; font-weight: 700 !important; }
 body.ui-v2 .inv-flags > span[title^="Faktur pertama toko ini —"] { background: #F1F1F2 !important; color: var(--ink) !important; }
-body.ui-v2 .inv-term { font-size: 12px; color: #52525B; background: #F1F1F2; border-radius: 999px; padding: 3px 10px; white-space: nowrap; }
+body.ui-v2 .inv-term { font-size: 12px; font-weight: 700; color: var(--ink); background: #E4E4E7; border: 1px solid #D4D4D8; border-radius: 999px; padding: 3px 10px; white-space: nowrap; }
 
 /* tab bergaya segmen: <div class="seg-tabs"><button class="active">…</button></div> */
 body.ui-v2 .seg-tabs {
