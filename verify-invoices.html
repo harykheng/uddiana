@@ -84,32 +84,50 @@
     body.ui-v2 .vi-detail-table th { background: transparent; color: #8B8B92; font-weight: 500; text-transform: none; letter-spacing: 0; font-size: 12.5px; border-bottom: 1px solid var(--border); }
     body.ui-v2 .vi-detail-table td { border-bottom: 1px solid #F1F1F2; }
     body.ui-v2 .vi-detail-table tbody tr:last-child td { border-bottom: none; }
-    /* Modal di HP: tabel barang Detail jadi baris bertumpuk (5 kolom tidak muat),
-       tombol footer membungkus — aksi utama (hijau) selebar penuh di atas */
+    /* Modal Detail: info faktur dalam kotak abu, label kecil di atas nilai */
+    .dt-info {
+      display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 12px 16px;
+      background: #FAFAFA; border: 1px solid var(--border); border-radius: 14px;
+      padding: 14px 16px; margin-bottom: 18px;
+    }
+    .dt-kv { min-width: 0; }
+    .dt-kv > span { display: block; font-size: 11.5px; color: var(--text-muted); margin-bottom: 2px; }
+    .dt-kv > strong { font-size: 13.5px; font-weight: 700; color: var(--ink); overflow-wrap: anywhere; }
+    .dt-kv .inv-flags { margin-top: 5px; }
+    .dt-toko { grid-column: span 2; }
+    .dt-full { grid-column: 1 / -1; }
+    .dt-items-title { font-size: 12.5px; font-weight: 600; color: var(--text-muted); margin: 0 0 4px; }
+    .dt-name { font-weight: 600; color: var(--ink); }
+    .dt-m { display: none; }
+    .dt-disc { font-size: 11px; font-weight: 600; color: var(--down); }
+
+    /* Modal di HP: 5 kolom tidak muat → tiap barang 2 kolom:
+         Nama produk                       Subtotal
+         24 pcs × Rp 17.500  diskon 5%
+         SKU · Rp 210.000/lsn · Modal Rp 13.000
+       Tombol footer membungkus — aksi utama (hijau) selebar penuh di atas */
     @media (max-width: 768px) {
+      .dt-info { grid-template-columns: 1fr 1fr; padding: 12px 14px; gap: 10px 14px; }
+      .dt-toko { grid-column: 1 / -1; }
       .vi-detail-table thead { display: none; }
       .vi-detail-table, .vi-detail-table tbody { display: block; }
       .vi-detail-table tr {
-        display: grid; grid-template-columns: auto minmax(0,1fr) auto;
-        grid-template-areas: "prod prod prod" "qty harga sub" "qty modal sub";
-        column-gap: 12px; padding: 10px 0; border-bottom: 1px solid #F1F1F2;
+        display: grid; grid-template-columns: minmax(0,1fr) auto; column-gap: 14px;
+        padding: 12px 0; border-bottom: 1px solid #F1F1F2;
       }
       .vi-detail-table tr:last-child { border-bottom: none; }
-      .vi-detail-table td { display: block; padding: 0 !important; border: none !important; text-align: left !important; }
-      .vi-detail-table .dt-prod  { grid-area: prod; font-weight: 600; margin-bottom: 6px; }
-      .vi-detail-table .dt-prod small { font-weight: 400; }
-      .vi-detail-table .dt-qty   { grid-area: qty; align-self: start; font-weight: 700; }
-      .vi-detail-table .dt-qty::after { content: ' pcs ×'; font-weight: 400; color: var(--text-muted); }
-      .vi-detail-table .dt-harga { grid-area: harga; }
-      .vi-detail-table .dt-harga br { display: none; }
-      .vi-detail-table .dt-harga small { margin-left: 6px; }
-      .vi-detail-table .dt-modal { grid-area: modal; font-size: 12px; }
-      .vi-detail-table .dt-modal::before { content: 'Modal '; }
-      .vi-detail-table .dt-sub   { grid-area: sub; align-self: start; text-align: right !important; }
-      #modal-detail-body > div:first-child { grid-template-columns: 1fr !important; gap: 6px !important; }
+      .vi-detail-table td { display: block; padding: 0 !important; border: none !important; }
+      .vi-detail-table .dt-qty, .vi-detail-table .dt-harga, .vi-detail-table .dt-modal, .vi-detail-table .dt-sku-d { display: none; }
+      .vi-detail-table .dt-name { font-size: 14px; line-height: 1.35; }
+      .vi-detail-table .dt-m { display: block; }
+      .vi-detail-table .dt-m1 { font-size: 13px; color: #3F3F46; margin-top: 4px; }
+      .vi-detail-table .dt-m2 { font-size: 11.5px; color: var(--text-muted); margin-top: 2px; }
+      .vi-detail-table .dt-m2 > span { white-space: nowrap; }   /* patah baris di titik pemisah, bukan di tengah "Modal Rp" */
+      .vi-detail-table .dt-sub { font-size: 14px; font-weight: 700 !important; color: var(--ink); white-space: nowrap; }
       #modal-detail-footer, #modal-confirm-payment .modal-footer { flex-wrap: wrap; }
-      #modal-detail-footer .btn, #modal-confirm-payment .modal-footer .btn { flex: 1; justify-content: center; margin: 0 !important; min-height: 42px; }
+      #modal-detail-footer .btn, #modal-confirm-payment .modal-footer .btn { flex: 1; justify-content: center; margin: 0 !important; min-height: 44px; }
       #modal-detail-footer .btn-success, #modal-confirm-payment .modal-footer .btn-success { order: -1; flex-basis: 100%; }
+      #modal-detail-footer .dt-tutup { display: none; }   /* sudah ada tombol × di atas */
     }
     .claim-method { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; color: #3F3F46; background: #F1F1F2; border-radius: 999px; padding: 3px 10px; white-space: nowrap; }
     .claim-amt { color: var(--up); white-space: nowrap; }
@@ -372,6 +390,7 @@
   const TERM_LABEL = { cod:'COD', '14_days':'14 Hari', '15_days':'15 Hari', '30_days':'30 Hari' };
   const VSTATUS = { pending: ['st-pending', 'Menunggu'], approved: ['st-paid', 'Disetujui'], rejected: ['st-rejected', 'Ditolak'] };
   const vStatusHtml = vs => { const [cls, label] = VSTATUS[vs] || ['st-pending', vs || '—']; return `<span class="st ${cls}"><span class="st-txt">${label}</span></span>`; };
+  const PRICE_MODE_LABEL = { regular: 'Regular', shopee: 'Shopee', custom: 'Custom' };
   const methodHtml = m => `<span class="claim-method">${m === 'cash' ? 'Cash' : 'Transfer'}</span>`;
 
   // ── PAYMENT CLAIMS ───────────────────────────────────────────
@@ -635,14 +654,15 @@
     const isPending = inv.verification_status === 'pending';
 
     document.getElementById('modal-detail-body').innerHTML = `
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px;font-size:13px">
-        <div><span class="text-muted">Sales:</span> <strong>${escapeHtml(inv.sales_name || '—')}</strong></div>
-        <div><span class="text-muted">Toko:</span> <strong>${escapeHtml(inv.store_name || '—')}</strong>${tokoBaruIds.has(inv.id) ? `<div class="inv-flags">${badgeTokoBaru(inv)}</div>` : ''}</div>
-        <div><span class="text-muted">Tanggal:</span> ${formatDate(inv.invoice_date)}</div>
-        <div><span class="text-muted">Termin:</span> ${TERM_LABEL[inv.payment_term] || inv.payment_term || '—'}</div>
-        <div><span class="text-muted">Mode Harga:</span> ${inv.price_mode || '—'}</div>
-        ${inv.notes ? `<div style="grid-column:1/-1"><span class="text-muted">Catatan:</span> ${escapeHtml(inv.notes)}</div>` : ''}
+      <div class="dt-info">
+        <div class="dt-kv dt-toko"><span>Toko</span><strong>${escapeHtml(inv.store_name || '—')}</strong>${tokoBaruIds.has(inv.id) ? `<div class="inv-flags">${badgeTokoBaru(inv)}</div>` : ''}</div>
+        <div class="dt-kv"><span>Sales</span><strong>${escapeHtml(inv.sales_name || '—')}</strong></div>
+        <div class="dt-kv"><span>Tanggal</span><strong>${formatDate(inv.invoice_date)}</strong></div>
+        <div class="dt-kv"><span>Termin</span><strong>${TERM_LABEL[inv.payment_term] || inv.payment_term || '—'}</strong></div>
+        <div class="dt-kv"><span>Mode harga</span><strong>${PRICE_MODE_LABEL[inv.price_mode] || inv.price_mode || '—'}</strong></div>
+        ${inv.notes ? `<div class="dt-kv dt-full"><span>Catatan</span><strong style="font-weight:500;white-space:pre-line">${escapeHtml(inv.notes)}</strong></div>` : ''}
       </div>
+      <div class="dt-items-title">${items.length} barang</div>
       <table class="vi-detail-table" style="width:100%;border-collapse:collapse;font-size:13px">
         <thead><tr style="text-align:left">
           <th style="padding:8px 6px">Produk</th>
@@ -652,13 +672,23 @@
           <th style="padding:8px 6px;text-align:right">Subtotal</th>
         </tr></thead>
         <tbody>
-          ${items.map(it => `<tr>
-            <td class="dt-prod" style="padding:8px 6px">${escapeHtml(it.products?.name || '—')}<br><small class="text-muted">${escapeHtml(it.products?.sku || '')}</small></td>
+          ${items.map(it => {
+            const sku = it.products?.sku || '';
+            const disc = labelDiskonItem(it);
+            return `<tr>
+            <td class="dt-prod" style="padding:8px 6px">
+              <div class="dt-name">${escapeHtml(it.products?.name || '—')}</div>
+              <small class="text-muted dt-sku-d">${escapeHtml(sku)}</small>
+              <div class="dt-m">
+                <div class="dt-m1">${it.quantity} pcs × ${formatCurrency(it.price)}${disc ? ` <span class="dt-disc">${disc}</span>` : ''}</div>
+                <div class="dt-m2">${sku ? `<span>${escapeHtml(sku)}</span> · ` : ''}<span>${formatCurrency(hargaLusin(it.price))}/lsn</span> · <span>Modal ${formatCurrency(it.cost_price || 0)}</span></div>
+              </div>
+            </td>
             <td class="dt-qty" style="padding:8px 6px;text-align:right">${it.quantity}</td>
-            <td class="dt-harga" style="padding:8px 6px;text-align:right">${formatCurrency(it.price)}<br><small class="text-muted" style="font-size:11px;font-weight:400">${formatCurrency(hargaLusin(it.price))}/lsn</small></td>
+            <td class="dt-harga" style="padding:8px 6px;text-align:right">${formatCurrency(it.price)}<br><small class="text-muted" style="font-size:11px;font-weight:400">${formatCurrency(hargaLusin(it.price))}/lsn</small>${disc ? `<br><span class="dt-disc">${disc}</span>` : ''}</td>
             <td class="dt-modal" style="padding:8px 6px;text-align:right;color:var(--text-muted)">${formatCurrency(it.cost_price || 0)}</td>
             <td class="dt-sub" style="padding:8px 6px;text-align:right;font-weight:600">${formatCurrency(it.subtotal)}</td>
-          </tr>`).join('')}
+          </tr>`; }).join('')}
         </tbody>
       </table>
       <div style="display:flex;justify-content:flex-end;align-items:baseline;gap:12px;margin-top:14px;padding-top:12px;border-top:1px solid var(--border)"><span class="text-muted" style="font-size:13px">Total</span><span style="font-size:20px;font-weight:800;color:var(--ink)">${formatCurrency(inv.total)}</span></div>
@@ -666,7 +696,7 @@
     `;
 
     document.getElementById('modal-detail-footer').innerHTML = isPending
-      ? `<button class="btn btn-ghost" onclick="closeModal('modal-detail')">Tutup</button>
+      ? `<button class="btn btn-ghost dt-tutup" onclick="closeModal('modal-detail')">Tutup</button>
          <button class="btn btn-sm act-reject" onclick="closeModal('modal-detail');openReject('${id}')" style="margin-right:auto">${INV_ICO.x} Tolak</button>
          <button class="btn btn-ghost" onclick="closeModal('modal-detail');openEdit('${id}')">${INV_ICO.edit} Edit</button>
          <button class="btn btn-success" onclick="closeModal('modal-detail');approveInvoice('${id}')">${INV_ICO.check} Setujui</button>`
