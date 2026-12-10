@@ -42,6 +42,41 @@
       .cust-actions .btn-icon.danger .act-label { color: var(--danger); }
       .cust-actions .tippy::after { display: none; }
     }
+    /* Daftar customer di HP: tiap baris jadi kartu (CSS saja, pola sama dengan daftar faktur)
+         Nama toko          | Piutang
+         Telepon            | Total belanja
+         Lokasi (Maps)      | N faktur
+         [Link][Kirim WA][Riwayat][Edit]      [🗑] */
+    @media (max-width: 768px) {
+      .cust-table thead { display:none; }
+      .cust-table, .cust-table tbody { display:block; }
+      .cust-table tr.cust-row {
+        display:grid; grid-template-columns:minmax(0,1fr) auto;
+        grid-template-areas: "name piutang" "phone total" "loc count" "act act";
+        gap:4px 12px; padding:12px 14px; border-bottom:1px solid #eef2f7;
+      }
+      .cust-table tr.cust-row td { display:block; padding:0; border:none; background:none !important; }
+      .cust-table td.cc-no      { display:none !important; }
+      .cust-table td.cc-name    { grid-area:name; min-width:0; font-size:15px; }
+      .cust-table td.cc-phone   { grid-area:phone; font-size:13px; }
+      .cust-table td.cc-loc     { grid-area:loc; }
+      .cust-table td.cc-piutang { grid-area:piutang; justify-self:end; }
+      .cust-table td.cc-total   { grid-area:total; justify-self:end; }
+      .cust-table td.cc-count   { grid-area:count; justify-self:end; font-size:12.5px; }
+      .cust-table td.cc-act     { grid-area:act; margin-top:6px; }
+      .cust-table .cc-dash      { display:none; }
+      /* Di kartu tidak ada judul kolom → angka diberi keterangan */
+      .cust-table td.cc-total .cc-val::before { content:'Belanja '; font-size:11.5px; font-weight:500; color:var(--text-muted); }
+      .cust-table td.cc-piutang .stat-chip.piutang::before { content:'Piutang '; font-weight:500; }
+      /* Kartu: tombol cukup tulisan (ikon disembunyikan) supaya 5 tombol muat 1 baris; layar sangat sempit → turun rapi */
+      .cust-table .cust-actions { width:auto; flex-wrap:wrap; gap:5px; }
+      .cust-table .cust-actions .btn-icon { height:36px; padding:0 10px; white-space:nowrap; }
+      .cust-table .cust-actions .act-ico { display:none; }
+      .cust-table .cust-actions .btn-icon.danger .act-ico { display:inline; }
+      /* Hapus ikon saja, dipisah ke kanan supaya tidak kepencet */
+      .cust-table .cust-actions .btn-icon.danger { margin-left:auto; width:36px; padding:0; border-color:#fecaca; }
+      .cust-table .cust-actions .btn-icon.danger .act-label { display:none; }
+    }
   </style>
 </head>
 <body>
@@ -302,25 +337,25 @@
       const piutangChip = st.piutang > 0
         ? `<span class="stat-chip piutang">${formatCurrency(st.piutang)}</span>`
         : `<span class="stat-chip clear">Lunas</span>`;
-      return `<tr>
-        <td class="text-muted">${i + 1}</td>
-        <td class="cust-name">
+      return `<tr class="cust-row">
+        <td class="cc-no text-muted">${i + 1}</td>
+        <td class="cc-name cust-name">
           <strong>${escapeHtml(c.store_name || c.name)}</strong>
           ${namaPemilikLain(c) && !(c.notes || '').toLowerCase().includes(namaPemilikLain(c).toLowerCase()) ? `<small>${escapeHtml(namaPemilikLain(c))}</small>` : ''}
           ${c.notes ? `<small class="text-muted">${escapeHtml(c.notes.substring(0,40))}</small>` : ''}
         </td>
-        <td class="nowrap">${c.phone ? escapeHtml(c.phone) : '<span class="text-muted">—</span>'}</td>
-        <td>${locationCell(c)}</td>
-        <td class="text-right text-muted nowrap">${st.count > 0 ? st.count + ' faktur' : '—'}</td>
-        <td class="text-right font-bold nowrap">${st.total > 0 ? formatCurrency(st.total) : '—'}</td>
-        <td class="text-right nowrap">${st.count > 0 ? piutangChip : '—'}</td>
-        <td>
+        <td class="cc-phone nowrap">${c.phone ? escapeHtml(c.phone) : '<span class="text-muted cc-dash">—</span>'}</td>
+        <td class="cc-loc">${locationCell(c)}</td>
+        <td class="cc-count text-right text-muted nowrap">${st.count > 0 ? st.count + ' faktur' : '<span class="cc-dash">—</span>'}</td>
+        <td class="cc-total text-right font-bold nowrap">${st.total > 0 ? `<span class="cc-val">${formatCurrency(st.total)}</span>` : '<span class="cc-dash">—</span>'}</td>
+        <td class="cc-piutang text-right nowrap">${st.count > 0 ? piutangChip : '<span class="cc-dash">—</span>'}</td>
+        <td class="cc-act">
           <div class="cust-actions">
-            <button class="btn-icon tippy" onclick="copyCatalogLink('${c.id}')" data-tip="Salin link katalog" aria-label="Salin link katalog">🔗<span class="act-label">Link</span></button>
-            <button class="btn-icon tippy" onclick="sendCatalogLinkWa('${c.id}')" data-tip="Kirim link katalog via WA" aria-label="Kirim link katalog via WA">📲<span class="act-label">Kirim WA</span></button>
-            <button class="btn-icon tippy" onclick="openHistory('${c.id}')" data-tip="Riwayat faktur" aria-label="Riwayat faktur">📋<span class="act-label">Riwayat</span></button>
-            <button class="btn-icon tippy" onclick="openEditCustomer('${c.id}')" data-tip="Edit customer" aria-label="Edit customer">✏️<span class="act-label">Edit</span></button>
-            <button class="btn-icon danger tippy" onclick="deleteCustomer('${c.id}','${escapeHtml(c.name)}')" data-tip="Hapus customer" aria-label="Hapus customer">🗑<span class="act-label">Hapus</span></button>
+            <button class="btn-icon tippy" onclick="copyCatalogLink('${c.id}')" data-tip="Salin link katalog" aria-label="Salin link katalog"><span class="act-ico">🔗</span><span class="act-label">Link</span></button>
+            <button class="btn-icon tippy" onclick="sendCatalogLinkWa('${c.id}')" data-tip="Kirim link katalog via WA" aria-label="Kirim link katalog via WA"><span class="act-ico">📲</span><span class="act-label">Kirim WA</span></button>
+            <button class="btn-icon tippy" onclick="openHistory('${c.id}')" data-tip="Riwayat faktur" aria-label="Riwayat faktur"><span class="act-ico">📋</span><span class="act-label">Riwayat</span></button>
+            <button class="btn-icon tippy" onclick="openEditCustomer('${c.id}')" data-tip="Edit customer" aria-label="Edit customer"><span class="act-ico">✏️</span><span class="act-label">Edit</span></button>
+            <button class="btn-icon danger tippy" onclick="deleteCustomer('${c.id}','${escapeHtml(c.name)}')" data-tip="Hapus customer" aria-label="Hapus customer"><span class="act-ico">🗑</span><span class="act-label">Hapus</span></button>
           </div>
         </td>
       </tr>`;
@@ -432,7 +467,7 @@
       return `<div class="loc-cell" title="Belum ada titik GPS — dicari dari teks alamat"><a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.address)}" target="_blank" rel="noopener" class="badge badge-info" style="text-decoration:none">🗺️ Maps</a>
         <small class="text-muted">alamat</small></div>`;
     }
-    return '<span class="text-muted">—</span>';
+    return '<span class="text-muted cc-dash">—</span>';
   }
 
   // Terima "lat, lng" (format yang keluar kalau koordinat di-copy dari Google Maps).
