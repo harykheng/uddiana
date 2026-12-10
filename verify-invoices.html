@@ -7,12 +7,13 @@
   <title>Verifikasi Faktur - StokManager</title>
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/tom-select@2/dist/css/tom-select.css">
+  <link rel="stylesheet" href="css/theme-v2.css">
   <style>
     .ts-wrapper .ts-control { border:1.5px solid var(--border); border-radius:6px; padding:5px 8px; box-shadow:none; min-height:unset; font-size:13px; }
-    .ts-wrapper.focus .ts-control,.ts-wrapper.single.input-active .ts-control { border-color:var(--primary); box-shadow:0 0 0 3px rgba(37,99,235,.1); }
+    .ts-wrapper.focus .ts-control,.ts-wrapper.single.input-active .ts-control { border-color:var(--primary); box-shadow:0 0 0 3px rgba(157,21,44,.12); }
     .ts-dropdown { border-radius:8px; border:1.5px solid var(--border); box-shadow:0 8px 24px rgba(0,0,0,.12); font-size:13px; }
     .ts-dropdown .option { padding:8px 12px; }
-    .ts-dropdown .option.active,.ts-dropdown .option:hover { background:#eff6ff; color:#1d4ed8; }
+    .ts-dropdown .option.active,.ts-dropdown .option:hover { background:#F4F4F5; color:var(--ink); }
     .ts-dropdown { z-index:9999 !important; }
   </style>
   <style>
@@ -24,8 +25,8 @@
     }
     .vi-card {
       background: #fff;
-      border: 1px solid #e2e8f0;
-      border-radius: 12px;
+      border: 1px solid var(--border);
+      border-radius: 14px;
       padding: 14px;
       margin-bottom: 10px;
     }
@@ -35,14 +36,56 @@
       align-items: flex-start;
       margin-bottom: 6px;
     }
-    .vi-card-num { font-weight: 800; font-size: 14px; color: #1e40af; }
-    .vi-card-customer { font-weight: 700; font-size: 15px; color: #0f172a; margin-bottom: 4px; }
-    .vi-card-meta { font-size: 12px; color: #64748b; margin-bottom: 8px; }
-    .vi-card-total { font-size: 16px; font-weight: 800; color: #2563eb; margin-bottom: 12px; }
-    .vi-card-actions { display: flex; gap: 6px; flex-wrap: wrap; }
-    .vi-card-actions .btn { flex: 1; min-width: 0; font-size: 12px; text-align: center; justify-content: center; }
-    .vi-card-actions .btn-success { background: #dcfce7; color: #166534; border: none; }
-    .vi-card-actions .btn-success:hover { background: #bbf7d0; }
+    .vi-card-num { font-weight: 700; font-size: 13.5px; color: var(--brand); }
+    .vi-card-customer { font-weight: 700; font-size: 15px; color: var(--ink); margin-bottom: 4px; line-height: 1.3; }
+    .vi-card-customer .inv-flags { margin-top: 5px; }
+    .vi-card-meta { font-size: 12.5px; color: var(--text-muted); margin-bottom: 8px; display: flex; flex-wrap: wrap; gap: 4px 12px; }
+    .vi-card-meta > span { display: inline-flex; align-items: center; gap: 4px; }
+    .vi-card-meta .ico { width: 13px; height: 13px; }
+    .vi-card-total { font-size: 16px; font-weight: 800; color: var(--ink); margin-bottom: 12px; }
+    .vi-card-actions { display: flex; gap: 6px; }
+    .vi-card-actions .btn { flex: 1; min-width: 0; min-height: 38px; font-size: 12.5px; justify-content: center; gap: 5px; white-space: nowrap; padding: 6px 8px; }
+    /* Tolak: ikon saja, dipisah ke kanan supaya tidak kepencet saat mau Setujui */
+    .vi-card-actions .act-reject { flex: 0 0 42px; margin-left: 6px; }
+
+    /* ── Tema v2: tabel verifikasi ── */
+    .vi-table td { vertical-align: middle; }
+    .vi-table td.vi-c-no { min-width: 180px; }
+    .vi-table td.vi-c-toko strong { font-weight: 600; }
+    .vi-table tbody tr:hover td { background: #FAFAFA; }
+    .vi-sales { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; color: #3F3F46; white-space: nowrap; }
+    .vi-sales .ico { width: 14px; height: 14px; color: #A1A1AA; }
+    .vi-total { white-space: nowrap; }
+    /* Aksi: slot tetap [Setujui][Edit][Detail][Tolak] — faktur yang sudah diproses
+       cuma punya Detail, tetap di slotnya, jadi ikon sejajar lurus di semua baris */
+    .vi-table td.vi-c-act { width: 1%; white-space: nowrap; }
+    .vi-table thead th:last-child { text-align: right; padding-right: 22px; }
+    .vi-table td.vi-c-act .table-actions {
+      display: grid; grid-template-columns: 104px 34px 34px 34px; gap: 6px; justify-content: end; align-items: center;
+    }
+    .vi-table td.vi-c-act .btn { height: 34px; padding: 0; justify-content: center; border-radius: 10px; gap: 6px; }
+    .vi-table td.vi-c-act .act-approve { grid-column: 1; font-size: 12.5px; }
+    .vi-table td.vi-c-act .act-edit    { grid-column: 2; }
+    .vi-table td.vi-c-act .act-view    { grid-column: 3; }
+    .vi-table td.vi-c-act .act-reject  { grid-column: 4; }
+    .vi-table td.vi-c-act .tippy::after { left: auto; right: 0; transform: none; }
+    .vi-table td.vi-c-act .tippy { cursor: pointer; }
+    /* Setujui: hijau lembut, padat saat disorot. Tolak: garis merah */
+    body.ui-v2 .act-approve { background: var(--up-soft); color: var(--up); border: 1px solid #BBE5C8; }
+    body.ui-v2 .act-approve:hover { background: var(--up); color: #fff; border-color: var(--up); }
+    body.ui-v2 .act-reject { background: #fff; color: var(--danger); border: 1px solid #fecaca; }
+    body.ui-v2 .act-reject:hover { background: var(--danger); color: #fff; border-color: var(--danger); }
+    body.ui-v2 .act-edit, body.ui-v2 .act-view { color: #3F3F46; }
+    body.ui-v2 .act-edit:hover, body.ui-v2 .act-view:hover { color: var(--ink); }
+    /* Status ditolak: abu-abu dicoret (bukan merah brand) */
+    body.ui-v2 .st-rejected { color: #A1A1AA; }
+    body.ui-v2 .st-rejected .st-txt { text-decoration: line-through; }
+    /* tabel barang di modal Detail (modal ada di luar .layout, jadi aturan tabel tema tidak kena) */
+    body.ui-v2 .vi-detail-table th { background: transparent; color: #8B8B92; font-weight: 500; text-transform: none; letter-spacing: 0; font-size: 12.5px; border-bottom: 1px solid var(--border); }
+    body.ui-v2 .vi-detail-table td { border-bottom: 1px solid #F1F1F2; }
+    body.ui-v2 .vi-detail-table tbody tr:last-child td { border-bottom: none; }
+    .claim-method { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; color: #3F3F46; background: #F1F1F2; border-radius: 999px; padding: 3px 10px; white-space: nowrap; }
+    .claim-amt { color: var(--up); white-space: nowrap; }
 
     /* ── EDIT ITEM GRID — responsive ── */
     .edit-item-grid {
@@ -62,7 +105,7 @@
   </style>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
-<body>
+<body class="ui-v2">
 <div class="layout">
   <aside class="sidebar">
     <div class="sidebar-logo">
@@ -113,9 +156,9 @@
 
     <main class="page">
       <!-- TAB BAR -->
-      <div style="display:flex;border-bottom:2px solid #e2e8f0;margin-bottom:20px;gap:0">
-        <button id="tab-btn-verify" onclick="switchVerifyTab('verify')" style="padding:10px 20px;border:none;border-bottom:3px solid #2563eb;margin-bottom:-2px;background:transparent;color:#2563eb;font-size:14px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:8px">✅ Verifikasi Faktur <span id="count-verify" class="badge badge-warning">0</span></button>
-        <button id="tab-btn-payment" onclick="switchVerifyTab('payment')" style="padding:10px 20px;border:none;border-bottom:3px solid transparent;margin-bottom:-2px;background:transparent;color:#64748b;font-size:14px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:8px">💳 Konfirmasi Bayar <span id="count-payment" class="badge badge-info">0</span></button>
+      <div class="seg-tabs" role="tablist">
+        <button id="tab-btn-verify" class="active" onclick="switchVerifyTab('verify')">Verifikasi Faktur <span id="count-verify" class="seg-count">0</span></button>
+        <button id="tab-btn-payment" onclick="switchVerifyTab('payment')">Konfirmasi Bayar <span id="count-payment" class="seg-count">0</span></button>
       </div>
 
       <!-- TAB 1: VERIFIKASI FAKTUR -->
@@ -123,28 +166,28 @@
         <div class="filter-bar">
           <div class="search-input-wrap" style="flex:1;max-width:360px">
             <span class="search-icon">🔍</span>
-            <input type="text" id="search-input" placeholder="Cari nomor / sales / customer..." oninput="handleSearch()">
+            <input type="text" id="search-input" placeholder="Cari nomor / sales / toko..." oninput="handleSearch()">
           </div>
-          <select id="filter-status" onchange="loadInvoices()" style="padding:8px 12px;border:1.5px solid #e2e8f0;border-radius:8px;font-size:13px;outline:none">
+          <select id="filter-status" onchange="loadInvoices()" style="padding:0 12px;font-size:13px">
             <option value="pending">Menunggu Verifikasi</option>
             <option value="approved">Disetujui</option>
             <option value="rejected">Ditolak</option>
             <option value="">Semua</option>
           </select>
-          <button class="btn btn-ghost btn-sm" onclick="loadInvoices()">🔄 Refresh</button>
+          <button class="btn btn-ghost btn-sm" onclick="loadInvoices()" style="margin-left:auto"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg> Muat ulang</button>
         </div>
         <div class="card">
           <div class="card-header">
-            <h3>Faktur <span id="inv-count" class="badge badge-info" style="margin-left:8px">0</span></h3>
+            <h3>Faktur <span id="inv-count" class="badge badge-info" style="margin-left:6px">0</span></h3>
           </div>
           <div class="table-wrap">
-            <table>
+            <table class="vi-table">
               <thead>
                 <tr>
                   <th>No. Faktur</th>
-                  <th>Tanggal</th>
                   <th>Sales</th>
-                  <th>Customer</th>
+                  <th>Toko</th>
+                  <th>Termin</th>
                   <th>Total</th>
                   <th>Status</th>
                   <th>Aksi</th>
@@ -162,18 +205,19 @@
       <!-- TAB 2: KONFIRMASI BAYAR -->
       <div id="tab-payment" style="display:none">
         <div class="filter-bar">
-          <button class="btn btn-ghost btn-sm" onclick="loadPaymentClaims()">🔄 Refresh</button>
+          <span class="text-muted" style="font-size:13px">Pembayaran yang dilaporkan sales dari HP — cek uangnya dulu sebelum dikonfirmasi.</span>
+          <button class="btn btn-ghost btn-sm" onclick="loadPaymentClaims()" style="margin-left:auto"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg> Muat ulang</button>
         </div>
         <div class="card">
           <div class="card-header">
             <h3>Laporan Bayar dari Sales <span id="payment-count" class="badge badge-info" style="margin-left:8px">0</span></h3>
           </div>
           <div class="table-wrap">
-            <table>
+            <table class="vi-table">
               <thead>
                 <tr>
                   <th>No. Faktur</th>
-                  <th>Customer</th>
+                  <th>Toko</th>
                   <th>Sales</th>
                   <th>Total Faktur</th>
                   <th>Dilaporkan</th>
@@ -252,8 +296,8 @@
     <div class="modal-body" id="confirm-payment-body"></div>
     <div class="modal-footer">
       <button class="btn btn-ghost" onclick="closeModal('modal-confirm-payment')">Batal</button>
-      <button class="btn btn-danger btn-sm" onclick="rejectPaymentClaim()" style="margin-right:auto">❌ Tolak</button>
-      <button class="btn btn-success" id="btn-confirm-claim" onclick="confirmPaymentClaim()">✅ Konfirmasi Lunas</button>
+      <button class="btn btn-sm act-reject" onclick="rejectPaymentClaim()" style="margin-right:auto">Tolak laporan</button>
+      <button class="btn btn-success" id="btn-confirm-claim" onclick="confirmPaymentClaim()">Konfirmasi Lunas</button>
     </div>
   </div>
 </div>
@@ -288,15 +332,20 @@
     const isVerify = tab === 'verify';
     document.getElementById('tab-verify').style.display  = isVerify ? '' : 'none';
     document.getElementById('tab-payment').style.display = isVerify ? 'none' : '';
-    const btnV = document.getElementById('tab-btn-verify');
-    const btnP = document.getElementById('tab-btn-payment');
-    btnV.style.borderBottomColor = isVerify  ? '#2563eb' : 'transparent';
-    btnV.style.color             = isVerify  ? '#2563eb' : '#64748b';
-    btnV.style.fontWeight        = isVerify  ? '700' : '600';
-    btnP.style.borderBottomColor = !isVerify ? '#2563eb' : 'transparent';
-    btnP.style.color             = !isVerify ? '#2563eb' : '#64748b';
-    btnP.style.fontWeight        = !isVerify ? '700' : '600';
+    document.getElementById('tab-btn-verify').classList.toggle('active', isVerify);
+    document.getElementById('tab-btn-payment').classList.toggle('active', !isVerify);
   }
+
+  function setTabCount(id, n) {
+    const el = document.getElementById(id);
+    el.textContent = n;
+    el.classList.toggle('zero', !n);
+  }
+
+  const TERM_LABEL = { cod:'COD', '14_days':'14 Hari', '15_days':'15 Hari', '30_days':'30 Hari' };
+  const VSTATUS = { pending: ['st-pending', 'Menunggu'], approved: ['st-paid', 'Disetujui'], rejected: ['st-rejected', 'Ditolak'] };
+  const vStatusHtml = vs => { const [cls, label] = VSTATUS[vs] || ['st-pending', vs || '—']; return `<span class="st ${cls}"><span class="st-txt">${label}</span></span>`; };
+  const methodHtml = m => `<span class="claim-method">${m === 'cash' ? 'Cash' : 'Transfer'}</span>`;
 
   // ── PAYMENT CLAIMS ───────────────────────────────────────────
   async function loadPaymentClaims() {
@@ -307,7 +356,7 @@
       .eq('status', 'pending')
       .order('payment_claimed_at', { ascending: false });
     allClaims = data || [];
-    document.getElementById('count-payment').textContent = allClaims.length;
+    setTabCount('count-payment', allClaims.length);
     renderPaymentClaims();
   }
 
@@ -325,27 +374,28 @@
 
     tbody.innerHTML = allClaims.map(inv => `
       <tr>
-        <td><strong>${escapeHtml(inv.invoice_number)}</strong></td>
-        <td>${escapeHtml(inv.store_name || inv.customer_name || '—')}</td>
-        <td><span style="background:#ede9fe;color:#6d28d9;padding:2px 8px;border-radius:20px;font-size:12px;font-weight:700">👤 ${escapeHtml(inv.payment_claimed_by_name || inv.sales_name || '—')}</span></td>
-        <td><strong>${formatCurrency(inv.total)}</strong></td>
-        <td><strong style="color:#16a34a">${formatCurrency(inv.payment_claimed_amount)}</strong></td>
-        <td><span class="badge badge-gray">${inv.payment_claimed_method === 'cash' ? '💵 Cash' : '🏦 Transfer'}</span></td>
-        <td class="text-muted" style="font-size:12px">${inv.payment_claimed_date ? formatDate(inv.payment_claimed_date) : '—'}</td>
-        <td><button class="btn btn-primary btn-sm" onclick="openConfirmPayment('${inv.id}')">Review</button></td>
+        <td class="vi-c-no"><strong class="inv-no">${escapeHtml(inv.invoice_number)}</strong>
+          <div class="inv-meta"><span>${INV_ICO.cal}${formatDate(inv.invoice_date)}</span></div></td>
+        <td class="vi-c-toko"><strong>${escapeHtml(inv.store_name || inv.customer_name || '—')}</strong></td>
+        <td><span class="vi-sales">${INV_ICO.user}${escapeHtml(inv.payment_claimed_by_name || inv.sales_name || '—')}</span></td>
+        <td class="vi-total">${formatCurrency(inv.total)}</td>
+        <td><strong class="claim-amt">${formatCurrency(inv.payment_claimed_amount)}</strong></td>
+        <td>${methodHtml(inv.payment_claimed_method)}</td>
+        <td class="text-muted" style="font-size:12.5px;white-space:nowrap">${inv.payment_claimed_date ? formatDate(inv.payment_claimed_date) : '—'}</td>
+        <td style="text-align:right"><button class="btn btn-primary btn-sm" onclick="openConfirmPayment('${inv.id}')" style="height:34px;padding:0 16px">Review</button></td>
       </tr>`).join('');
 
     mobile.innerHTML = allClaims.map(inv => `
       <div class="vi-card">
         <div class="vi-card-top">
           <span class="vi-card-num">${escapeHtml(inv.invoice_number)}</span>
-          <span class="badge badge-gray">${inv.payment_claimed_method === 'cash' ? '💵 Cash' : '🏦 Transfer'}</span>
+          ${methodHtml(inv.payment_claimed_method)}
         </div>
         <div class="vi-card-customer">${escapeHtml(inv.store_name || inv.customer_name || '—')}</div>
-        <div class="vi-card-meta">👤 ${escapeHtml(inv.payment_claimed_by_name || '—')} · Lapor ${formatDate(inv.payment_claimed_at)}${inv.payment_claimed_date ? ` · Bayar ${formatDate(inv.payment_claimed_date)}` : ''}</div>
-        <div class="vi-card-total">${formatCurrency(inv.payment_claimed_amount)} <span style="font-size:13px;color:#64748b;font-weight:400">dari ${formatCurrency(inv.total)}</span></div>
+        <div class="vi-card-meta"><span>${INV_ICO.user}${escapeHtml(inv.payment_claimed_by_name || '—')}</span><span>Lapor ${formatDate(inv.payment_claimed_at)}</span>${inv.payment_claimed_date ? `<span>Bayar ${formatDate(inv.payment_claimed_date)}</span>` : ''}</div>
+        <div class="vi-card-total"><span class="claim-amt">${formatCurrency(inv.payment_claimed_amount)}</span> <span style="font-size:13px;color:var(--text-muted);font-weight:400">dari ${formatCurrency(inv.total)}</span></div>
         <div class="vi-card-actions">
-          <button class="btn btn-primary btn-sm" onclick="openConfirmPayment('${inv.id}')" style="flex:1">Review</button>
+          <button class="btn btn-primary btn-sm" onclick="openConfirmPayment('${inv.id}')">Review</button>
         </div>
       </div>`).join('');
   }
@@ -362,26 +412,26 @@
     document.getElementById('confirm-payment-body').innerHTML = `
       <div style="display:grid;gap:10px;font-size:13px">
         <div style="display:flex;justify-content:space-between"><span class="text-muted">Faktur</span><strong>${escapeHtml(inv.invoice_number)}</strong></div>
-        <div style="display:flex;justify-content:space-between"><span class="text-muted">Customer</span><strong>${escapeHtml(inv.store_name || inv.customer_name || '—')}</strong></div>
+        <div style="display:flex;justify-content:space-between"><span class="text-muted">Toko</span><strong>${escapeHtml(inv.store_name || inv.customer_name || '—')}</strong></div>
         <div style="display:flex;justify-content:space-between"><span class="text-muted">Sales</span><strong>${escapeHtml(inv.payment_claimed_by_name || inv.sales_name || '—')}</strong></div>
         <div style="display:flex;justify-content:space-between"><span class="text-muted">Total Faktur</span><strong>${formatCurrency(inv.total)}</strong></div>
-        ${alreadyPaid > 0 ? `<div style="display:flex;justify-content:space-between"><span class="text-muted">Sudah Dibayar</span><span style="color:#16a34a">${formatCurrency(alreadyPaid)}</span></div>` : ''}
+        ${alreadyPaid > 0 ? `<div style="display:flex;justify-content:space-between"><span class="text-muted">Sudah Dibayar</span><span style="color:var(--up)">${formatCurrency(alreadyPaid)}</span></div>` : ''}
         <div>
           <div style="font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:5px">Tanggal Bayar</div>
-          <input type="date" id="confirm-payment-date" value="${inv.payment_claimed_date || ''}" style="width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:8px;font-size:14px;box-sizing:border-box">
+          <input type="date" id="confirm-payment-date" value="${inv.payment_claimed_date || ''}" style="width:100%;padding:8px 10px;font-size:14px;box-sizing:border-box">
         </div>
         ${inv.payment_claimed_note ? `<div style="background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:10px 12px;font-size:13px"><span style="font-weight:700;color:#92400e">📝 Catatan sales:</span> ${escapeHtml(inv.payment_claimed_note)}</div>` : ''}
-        <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:12px;display:flex;justify-content:space-between;align-items:center">
-          <span style="font-weight:600">Dilaporkan (${inv.payment_claimed_method === 'cash' ? '💵 Cash' : '🏦 Transfer'})</span>
-          <strong style="color:#16a34a;font-size:16px">${formatCurrency(inv.payment_claimed_amount)}</strong>
+        <div style="background:var(--up-soft);border:1px solid #BBE5C8;border-radius:12px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center">
+          <span style="font-weight:600">Dilaporkan · ${inv.payment_claimed_method === 'cash' ? 'Cash' : 'Transfer'}</span>
+          <strong style="color:var(--up);font-size:16px">${formatCurrency(inv.payment_claimed_amount)}</strong>
         </div>
-        ${retur > 0 ? `<div style="display:flex;justify-content:space-between"><span class="text-muted">Retur disetujui</span><span style="color:#16a34a">-${formatCurrency(retur)}</span></div>` : ''}
+        ${retur > 0 ? `<div style="display:flex;justify-content:space-between"><span class="text-muted">Retur disetujui</span><span style="color:var(--up)">-${formatCurrency(retur)}</span></div>` : ''}
         ${newTotal >= tagihan
-          ? `<div style="background:#dcfce7;border-radius:8px;padding:10px;text-align:center;font-weight:700;color:#166534">✅ Akan lunas setelah dikonfirmasi</div>`
-          : `<div style="background:#fffbeb;border-radius:8px;padding:10px;text-align:center;font-size:12px;color:#92400e">⚠️ Masih ada sisa ${formatCurrency(tagihan - newTotal)}</div>`}
+          ? `<div style="background:var(--up-soft);border-radius:12px;padding:10px;text-align:center;font-weight:700;color:var(--up)">Akan lunas setelah dikonfirmasi</div>`
+          : `<div style="background:var(--wait-soft);border-radius:12px;padding:10px;text-align:center;font-size:12.5px;font-weight:600;color:var(--wait)">Masih ada sisa ${formatCurrency(tagihan - newTotal)}</div>`}
       </div>`;
     document.getElementById('btn-confirm-claim').textContent =
-      newTotal >= tagihan ? '✅ Konfirmasi Lunas' : '✅ Konfirmasi Pembayaran';
+      newTotal >= tagihan ? 'Konfirmasi Lunas' : 'Konfirmasi Pembayaran';
     openModal('modal-confirm-payment');
   }
 
@@ -457,7 +507,7 @@
     ]);
     if (error) { showToast('Gagal memuat: ' + error.message, 'error'); return; }
     allInvoices = data || [];
-    document.getElementById('count-verify').textContent = pendingCount ?? 0;
+    setTabCount('count-verify', pendingCount ?? 0);
     renderTable();
     // Tanda 🆕 Toko baru menyusul — tabel tidak ditahan query riwayat toko
     const seq = ++tokoBaruSeq;
@@ -488,30 +538,21 @@
     }
 
     tbody.innerHTML = filtered.map(inv => {
-      const vs = inv.verification_status;
-      const vbadge = vs === 'pending'
-        ? `<span class="badge badge-warning">Menunggu</span>`
-        : vs === 'approved'
-        ? `<span class="badge badge-success">Disetujui</span>`
-        : `<span class="badge badge-danger">Ditolak</span>`;
-
-      const actions = vs === 'pending'
-        ? `<div class="table-actions">
-            <button class="btn btn-ghost btn-sm" onclick="openDetail('${inv.id}')">👁 Detail</button>
-            <button class="btn btn-success btn-sm" onclick="approveInvoice('${inv.id}')">✅ Setuju</button>
-            <button class="btn btn-ghost btn-sm" onclick="openEdit('${inv.id}')">✏️ Edit</button>
-            <button class="btn btn-danger btn-sm" onclick="openReject('${inv.id}')">❌ Tolak</button>
-           </div>`
-        : `<button class="btn btn-ghost btn-sm" onclick="openDetail('${inv.id}')">👁 Detail</button>`;
-
+      const isPending = inv.verification_status === 'pending';
       return `<tr>
-        <td><strong>${escapeHtml(inv.invoice_number || '—')}</strong></td>
-        <td class="text-muted">${formatDate(inv.invoice_date)}</td>
-        <td><span style="display:inline-flex;align-items:center;gap:5px;background:#ede9fe;color:#6d28d9;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:700">👤 ${escapeHtml(inv.sales_name || '—')}</span></td>
-        <td>${escapeHtml(inv.store_name || '—')}${tokoBaruIds.has(inv.id) ? `<div style="margin-top:3px">${badgeTokoBaru(inv)}</div>` : ''}</td>
-        <td><strong>${formatCurrency(inv.total)}</strong></td>
-        <td>${vbadge}</td>
-        <td>${actions}</td>
+        <td class="vi-c-no"><strong class="inv-no">${escapeHtml(inv.invoice_number || '—')}</strong>
+          <div class="inv-meta"><span>${INV_ICO.cal}${formatDate(inv.invoice_date)}</span><span>${(inv.invoice_items || []).length} barang</span></div></td>
+        <td><span class="vi-sales">${INV_ICO.user}${escapeHtml(inv.sales_name || '—')}</span></td>
+        <td class="vi-c-toko"><strong>${escapeHtml(inv.store_name || '—')}</strong>${tokoBaruIds.has(inv.id) ? `<div class="inv-flags">${badgeTokoBaru(inv)}</div>` : ''}</td>
+        <td><span class="inv-term">${TERM_LABEL[inv.payment_term] || inv.payment_term || '—'}</span></td>
+        <td class="vi-total"><strong>${formatCurrency(inv.total)}</strong></td>
+        <td>${vStatusHtml(inv.verification_status)}</td>
+        <td class="vi-c-act"><div class="table-actions">
+          ${isPending ? `<button class="btn btn-sm act-approve" onclick="approveInvoice('${inv.id}')">${INV_ICO.check}Setujui</button>` : ''}
+          ${isPending ? `<button class="btn btn-ghost btn-sm act-edit tippy" data-tip="Edit & setujui" onclick="openEdit('${inv.id}')" aria-label="Edit">${INV_ICO.edit}</button>` : ''}
+          <button class="btn btn-ghost btn-sm act-view tippy" data-tip="Lihat detail" onclick="openDetail('${inv.id}')" aria-label="Detail">${INV_ICO.eye}</button>
+          ${isPending ? `<button class="btn btn-sm act-reject tippy" data-tip="Tolak faktur" onclick="openReject('${inv.id}')" aria-label="Tolak">${INV_ICO.x}</button>` : ''}
+        </div></td>
       </tr>`;
     }).join('');
   }
@@ -523,30 +564,23 @@
       el.innerHTML = `<div class="empty-state"><div class="empty-icon">✅</div><h4>Tidak ada faktur</h4><p>Tidak ada faktur yang perlu diverifikasi</p></div>`;
       return;
     }
-    const termMap = { cod:'COD', '14_days':'14 Hari', '15_days':'15 Hari', '30_days':'30 Hari' };
     el.innerHTML = filtered.map(inv => {
-      const vs = inv.verification_status;
-      const badge = vs === 'pending'
-        ? `<span class="badge badge-warning">Menunggu</span>`
-        : vs === 'approved'
-        ? `<span class="badge badge-success">Disetujui</span>`
-        : `<span class="badge badge-danger">Ditolak</span>`;
-
-      const actions = vs === 'pending'
-        ? `<button class="btn btn-ghost btn-sm" onclick="openDetail('${inv.id}')">👁 Detail</button>
-           <button class="btn btn-ghost btn-sm" onclick="openEdit('${inv.id}')">✏️ Edit</button>
-           <button class="btn btn-success btn-sm" onclick="approveInvoice('${inv.id}')">✅ Setujui</button>
-           <button class="btn btn-danger btn-sm" onclick="openReject('${inv.id}')">❌ Tolak</button>`
-        : `<button class="btn btn-ghost btn-sm" onclick="openDetail('${inv.id}')">👁 Detail</button>`;
+      const isPending = inv.verification_status === 'pending';
+      const actions = isPending
+        ? `<button class="btn btn-ghost btn-sm act-view" onclick="openDetail('${inv.id}')">${INV_ICO.eye}Detail</button>
+           <button class="btn btn-ghost btn-sm act-edit" onclick="openEdit('${inv.id}')">${INV_ICO.edit}Edit</button>
+           <button class="btn btn-sm act-approve" onclick="approveInvoice('${inv.id}')">${INV_ICO.check}Setujui</button>
+           <button class="btn btn-sm act-reject" onclick="openReject('${inv.id}')" aria-label="Tolak">${INV_ICO.x}</button>`
+        : `<button class="btn btn-ghost btn-sm act-view" onclick="openDetail('${inv.id}')">${INV_ICO.eye}Detail</button>`;
 
       return `
       <div class="vi-card">
         <div class="vi-card-top">
           <span class="vi-card-num">${escapeHtml(inv.invoice_number || '—')}</span>
-          ${badge}
+          ${vStatusHtml(inv.verification_status)}
         </div>
-        <div class="vi-card-customer">${escapeHtml(inv.store_name || '—')}${tokoBaruIds.has(inv.id) ? ` ${badgeTokoBaru(inv)}` : ''}</div>
-        <div class="vi-card-meta">👤 ${escapeHtml(inv.sales_name || '—')} · ${formatDate(inv.invoice_date)} · ${termMap[inv.payment_term] || inv.payment_term || '—'}</div>
+        <div class="vi-card-customer">${escapeHtml(inv.store_name || '—')}${tokoBaruIds.has(inv.id) ? `<div class="inv-flags">${badgeTokoBaru(inv)}</div>` : ''}</div>
+        <div class="vi-card-meta"><span>${INV_ICO.user}${escapeHtml(inv.sales_name || '—')}</span><span>${formatDate(inv.invoice_date)}</span><span>${TERM_LABEL[inv.payment_term] || inv.payment_term || '—'}</span></div>
         <div class="vi-card-total">${formatCurrency(inv.total)}</div>
         <div class="vi-card-actions">${actions}</div>
       </div>`;
@@ -576,14 +610,14 @@
     document.getElementById('modal-detail-body').innerHTML = `
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px;font-size:13px">
         <div><span class="text-muted">Sales:</span> <strong>${escapeHtml(inv.sales_name || '—')}</strong></div>
-        <div><span class="text-muted">Customer:</span> <strong>${escapeHtml(inv.store_name || '—')}</strong>${tokoBaruIds.has(inv.id) ? ` ${badgeTokoBaru(inv)}` : ''}</div>
+        <div><span class="text-muted">Toko:</span> <strong>${escapeHtml(inv.store_name || '—')}</strong>${tokoBaruIds.has(inv.id) ? `<div class="inv-flags">${badgeTokoBaru(inv)}</div>` : ''}</div>
         <div><span class="text-muted">Tanggal:</span> ${formatDate(inv.invoice_date)}</div>
-        <div><span class="text-muted">Termin:</span> ${{cod:'COD','14_days':'14 Hari','30_days':'30 Hari'}[inv.payment_term] || inv.payment_term || '—'}</div>
+        <div><span class="text-muted">Termin:</span> ${TERM_LABEL[inv.payment_term] || inv.payment_term || '—'}</div>
         <div><span class="text-muted">Mode Harga:</span> ${inv.price_mode || '—'}</div>
         ${inv.notes ? `<div style="grid-column:1/-1"><span class="text-muted">Catatan:</span> ${escapeHtml(inv.notes)}</div>` : ''}
       </div>
-      <table style="width:100%;border-collapse:collapse;font-size:13px">
-        <thead><tr style="border-bottom:2px solid #e2e8f0;text-align:left">
+      <table class="vi-detail-table" style="width:100%;border-collapse:collapse;font-size:13px">
+        <thead><tr style="text-align:left">
           <th style="padding:8px 6px">Produk</th>
           <th style="padding:8px 6px;text-align:right">Qty</th>
           <th style="padding:8px 6px;text-align:right">Harga</th>
@@ -591,24 +625,24 @@
           <th style="padding:8px 6px;text-align:right">Subtotal</th>
         </tr></thead>
         <tbody>
-          ${items.map(it => `<tr style="border-bottom:1px solid #f1f5f9">
+          ${items.map(it => `<tr>
             <td style="padding:8px 6px">${escapeHtml(it.products?.name || '—')}<br><small class="text-muted">${escapeHtml(it.products?.sku || '')}</small></td>
             <td style="padding:8px 6px;text-align:right">${it.quantity}</td>
             <td style="padding:8px 6px;text-align:right">${formatCurrency(it.price)}<br><small class="text-muted" style="font-size:11px;font-weight:400">${formatCurrency(hargaLusin(it.price))}/lsn</small></td>
-            <td style="padding:8px 6px;text-align:right;color:#64748b">${formatCurrency(it.cost_price || 0)}</td>
+            <td style="padding:8px 6px;text-align:right;color:var(--text-muted)">${formatCurrency(it.cost_price || 0)}</td>
             <td style="padding:8px 6px;text-align:right;font-weight:600">${formatCurrency(it.subtotal)}</td>
           </tr>`).join('')}
         </tbody>
       </table>
-      <div style="text-align:right;font-size:18px;font-weight:700;color:#2563eb;margin-top:12px">${formatCurrency(inv.total)}</div>
-      ${inv.reject_reason ? `<div style="margin-top:12px;background:#fef2f2;border:1px solid #fecaca;border-radius:8px;padding:10px 14px;font-size:13px;color:#b91c1c">❌ Alasan ditolak: ${escapeHtml(inv.reject_reason)}</div>` : ''}
+      <div style="display:flex;justify-content:flex-end;align-items:baseline;gap:12px;margin-top:14px;padding-top:12px;border-top:1px solid var(--border)"><span class="text-muted" style="font-size:13px">Total</span><span style="font-size:20px;font-weight:800;color:var(--ink)">${formatCurrency(inv.total)}</span></div>
+      ${inv.reject_reason ? `<div style="margin-top:12px;background:#fef2f2;border:1px solid #fecaca;border-radius:8px;padding:10px 14px;font-size:13px;color:#b91c1c;border-radius:12px"><strong>Alasan ditolak:</strong> ${escapeHtml(inv.reject_reason)}</div>` : ''}
     `;
 
     document.getElementById('modal-detail-footer').innerHTML = isPending
       ? `<button class="btn btn-ghost" onclick="closeModal('modal-detail')">Tutup</button>
-         <button class="btn btn-ghost" onclick="closeModal('modal-detail');openEdit('${id}')">✏️ Edit</button>
-         <button class="btn btn-danger" onclick="closeModal('modal-detail');openReject('${id}')">❌ Tolak</button>
-         <button class="btn btn-success" onclick="closeModal('modal-detail');approveInvoice('${id}')">✅ Setujui</button>`
+         <button class="btn btn-sm act-reject" onclick="closeModal('modal-detail');openReject('${id}')" style="margin-right:auto">${INV_ICO.x} Tolak</button>
+         <button class="btn btn-ghost" onclick="closeModal('modal-detail');openEdit('${id}')">${INV_ICO.edit} Edit</button>
+         <button class="btn btn-success" onclick="closeModal('modal-detail');approveInvoice('${id}')">${INV_ICO.check} Setujui</button>`
       : `<button class="btn btn-ghost" onclick="closeModal('modal-detail')">Tutup</button>`;
 
     openModal('modal-detail');
@@ -717,26 +751,26 @@
 
     const items = urutAbjadItems(inv.invoice_items);
     document.getElementById('modal-edit-body').innerHTML = `
-      <div style="font-size:13px;color:#64748b;margin-bottom:12px">
-        Faktur: <strong style="color:#1e293b">${escapeHtml(inv.invoice_number || '—')}</strong> | Sales: <strong style="color:#1e293b">${escapeHtml(inv.sales_name || '—')}</strong>
+      <div style="font-size:13px;color:var(--text-muted);margin-bottom:12px;display:flex;gap:16px;flex-wrap:wrap">
+        <span>Faktur <strong style="color:var(--brand)">${escapeHtml(inv.invoice_number || '—')}</strong></span><span>Sales <strong style="color:var(--ink)">${escapeHtml(inv.sales_name || '—')}</strong></span><span>Toko <strong style="color:var(--ink)">${escapeHtml(inv.store_name || '—')}</strong></span>
       </div>
       <div id="edit-items-list" style="display:flex;flex-direction:column;gap:10px;margin-bottom:14px">
         ${items.map((it, idx) => `
-          <div class="edit-item-row" data-item-id="${it.id}" data-original-qty="${it.quantity}" data-original-product-id="${it.product_id}" data-disc="${Number(it.item_discount)||0}" data-disc2="${Number(it.item_discount2)||0}" data-disc-type="${it.discount_type || 'percent'}" data-disc-awal="${Number(it.item_discount)||0}" data-disc2-awal="${Number(it.item_discount2)||0}" data-disc-type-awal="${it.discount_type || 'percent'}" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:12px;margin-bottom:4px">
+          <div class="edit-item-row" data-item-id="${it.id}" data-original-qty="${it.quantity}" data-original-product-id="${it.product_id}" data-disc="${Number(it.item_discount)||0}" data-disc2="${Number(it.item_discount2)||0}" data-disc-type="${it.discount_type || 'percent'}" data-disc-awal="${Number(it.item_discount)||0}" data-disc2-awal="${Number(it.item_discount2)||0}" data-disc-type-awal="${it.discount_type || 'percent'}" style="background:#FAFAFA;border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:4px">
             <div class="edit-item-grid">
               <div>
                 <label style="font-size:11px;font-weight:600;color:#64748b;display:block;margin-bottom:4px">Produk</label>
-                <select class="edit-product-sel" style="width:100%;padding:8px;border:1.5px solid #e2e8f0;border-radius:6px;font-size:13px;outline:none">
+                <select class="edit-product-sel" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:10px;font-size:13px;outline:none">
                   <option value="${it.product_id}" selected>${escapeHtml(productById.get(it.product_id)?.name || it.product_name || '')}</option>
                 </select>
               </div>
               <div>
                 <label style="font-size:11px;font-weight:600;color:#64748b;display:block;margin-bottom:4px">Qty</label>
-                <input type="number" class="edit-qty" value="${it.quantity}" min="1" oninput="recalcEditRow(this)" style="width:100%;padding:8px;border:1.5px solid #e2e8f0;border-radius:6px;font-size:13px;outline:none">
+                <input type="number" class="edit-qty" value="${it.quantity}" min="1" oninput="recalcEditRow(this)" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:10px;font-size:13px;outline:none">
               </div>
               <div>
                 <label style="font-size:11px;font-weight:600;color:#64748b;display:block;margin-bottom:4px">Harga Jual</label>
-                <input type="text" inputmode="numeric" data-number class="edit-price" value="${Number(it.price||0).toLocaleString('id-ID')}" oninput="recalcEditRow(this)" style="width:100%;padding:8px;border:1.5px solid #e2e8f0;border-radius:6px;font-size:13px;outline:none">
+                <input type="text" inputmode="numeric" data-number class="edit-price" value="${Number(it.price||0).toLocaleString('id-ID')}" oninput="recalcEditRow(this)" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:10px;font-size:13px;outline:none">
                 <span class="edit-lusin" style="font-size:10px;color:#64748b;font-weight:600;display:block;margin-top:3px">${formatCurrency(hargaLusin(it.price))}/lsn</span>
                 <span class="edit-disc-label" style="font-size:10px;color:#dc2626;font-weight:700;display:block;margin-top:2px">${labelDiskonItem(it)}</span>
                 ${(() => {
@@ -754,13 +788,13 @@
               </div>` : ''}
               <div>
                 <label style="font-size:11px;font-weight:600;color:#64748b;display:block;margin-bottom:4px">Subtotal</label>
-                <input type="text" class="edit-sub" readonly value="${Number(it.subtotal||0).toLocaleString('id-ID')}" style="width:100%;padding:8px;border:1.5px solid #e2e8f0;border-radius:6px;font-size:13px;font-weight:700;color:#2563eb;background:#eff6ff;outline:none">
+                <input type="text" class="edit-sub" readonly value="${Number(it.subtotal||0).toLocaleString('id-ID')}" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:10px;font-size:13px;font-weight:700;color:var(--ink);background:#F4F4F5;outline:none">
               </div>
             </div>
           </div>`).join('')}
       </div>
-      <div style="text-align:right;font-size:16px;font-weight:700;color:#2563eb">
-        Total: <span id="edit-total">${formatCurrency(inv.total)}</span>
+      <div style="text-align:right;font-size:16px;font-weight:700;color:var(--ink)">
+        <span class="text-muted" style="font-weight:500;font-size:13px">Total</span> <span id="edit-total" style="font-size:19px;font-weight:800">${formatCurrency(inv.total)}</span>
       </div>
     `;
     // Init Tom Select on each product select in edit modal
