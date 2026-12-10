@@ -484,6 +484,7 @@ git push -u origin feat/nama-fitur
 - Urutan: semua Habis dulu (paling laku per minggu di atas), lalu Menipis (paling cepat habis di atas). Tab Semua / Habis / Menipis + cari nama/SKU
 - **Terakhir beli di**: supplier + tanggal pembelian terakhir yang tidak `cancelled` (`purchase_items` + `purchases!inner`), dimuat menyusul setelah daftar tampil. `supplier_name` kosong → "Nama supplier tidak diisi"
 - Tidak ada migration / fungsi SQL — semua dihitung di browser. Tombol 🔄 Muat ulang (tidak pakai `refreshOnReturn`, query 90 hari cukup berat)
+- Tema V2 (`ui-v2`): tab `.seg-tabs` dengan jumlah per tab (Habis = angka hitam, Menipis = amber) menggantikan kotak ringkasan Sudah habis / Habis ≤ 7 hari (isinya sama, dulu dobel). Pill status: Habis hitam, Sisa N amber — bukan merah brand
 
 ### split-csv.html
 - Tool mandiri pecah CSV besar, tidak butuh auth

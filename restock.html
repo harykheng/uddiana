@@ -7,64 +7,69 @@
   <title>Perlu Restock - StokManager</title>
   <link rel="stylesheet" href="css/style.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="stylesheet" href="css/theme-v2.css">
   <style>
     .rs-wrap { max-width: 1200px; margin: 0 auto; }
-    .rs-intro { font-size: 13px; color: var(--text-muted); margin: 0 0 14px; line-height: 1.5; }
-    .rs-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; max-width: 520px; }
-    .rs-stat { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 10px 14px; }
-    .rs-stat.habis { border-color: #fecaca; }
-    .rs-stat.tipis { border-color: #fde68a; }
-    .rs-stat-label { font-size: 12px; font-weight: 600; }
-    .rs-stat.habis .rs-stat-label { color: #7f1d1d; }
-    .rs-stat.tipis .rs-stat-label { color: #78350f; }
-    .rs-stat-val { font-size: 24px; font-weight: 800; line-height: 1.2; }
-    .rs-stat.habis .rs-stat-val { color: #b91c1c; }
-    .rs-stat.tipis .rs-stat-val { color: #b45309; }
-    .rs-stat-val small { font-size: 13px; font-weight: 600; }
+    .rs-intro { font-size: 13px; color: var(--text-muted); margin: 0 0 16px; line-height: 1.5; }
 
-    .rs-tools { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 14px; }
-    .rs-tabs { display: flex; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 4px; gap: 4px; }
-    .rs-tab { min-height: 44px; padding: 0 14px; border: 0; border-radius: 9px; background: transparent; color: #475569;
-              font-size: 13.5px; font-weight: 700; font-family: inherit; cursor: pointer; white-space: nowrap; }
-    .rs-tab.active { background: var(--primary); color: #fff; }
-    .rs-search { flex: 1 1 200px; max-width: 320px; min-height: 44px; padding: 0 12px; border: 1.5px solid var(--border);
-                 border-radius: 10px; font-size: 14px; font-family: inherit; outline: none; background: #fff; }
-    .rs-search:focus { border-color: var(--primary); }
+    /* tab + cari satu baris; jumlah per tab menggantikan kotak ringkasan lama */
+    .rs-tools { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 16px; }
+    body.ui-v2 .rs-tools .seg-tabs { margin-bottom: 0; }
+    body.ui-v2 .rs-tools .seg-tabs button { height: 40px; }
+    body.ui-v2 .seg-tabs .seg-count.c-habis { background: var(--ink); color: #fff; }
+    body.ui-v2 .seg-tabs .seg-count.c-tipis { background: var(--wait-soft); color: var(--wait); }
+    body.ui-v2 .seg-tabs button.active .seg-count { background: var(--brand); color: #fff; }
+    .rs-search-wrap { position: relative; flex: 1 1 220px; max-width: 340px; }
+    .rs-search-wrap svg { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; color: #A1A1AA; pointer-events: none; }
+    .rs-search { width: 100%; height: 48px; padding: 0 12px 0 38px; border: 1px solid var(--border); border-radius: 14px;
+                 font-size: 14px; font-family: inherit; outline: none; background: #fff; }
+    .rs-search:focus { border-color: var(--ink); box-shadow: 0 0 0 3px rgba(157,21,44,.12); }
 
-    .rs-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 12px; }
-    .rs-card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 14px; }
+    .rs-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 14px; }
+    .rs-card { background: #fff; border: 1px solid var(--border); border-radius: 18px; padding: 16px 18px; display: flex; flex-direction: column; }
     .rs-card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
-    .rs-name { font-size: 16px; font-weight: 700; line-height: 1.3; word-break: break-word; }
+    .rs-name { font-size: 15.5px; font-weight: 700; line-height: 1.35; word-break: break-word; color: var(--ink); }
     .rs-sku { font-size: 12px; color: var(--text-muted); margin-top: 3px; }
-    .rs-pill { flex-shrink: 0; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 20px; white-space: nowrap; }
-    .rs-pill.habis { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
-    .rs-pill.tipis { background: #fffbeb; color: #92400e; border: 1px solid #fde68a; }
-    .rs-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
-    .rs-fact { background: #f8fafc; border-radius: 8px; padding: 8px 10px; }
-    .rs-fact-label { font-size: 11px; color: var(--text-muted); font-weight: 600; }
-    .rs-fact-val { font-size: 14px; font-weight: 700; }
-    .rs-fact-sub { font-size: 11px; color: var(--text-muted); margin-top: 1px; }
-    .rs-fact-val.habis { color: #b91c1c; }
-    .rs-fact-val.tipis { color: #b45309; }
-    .rs-buy { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border); }
-    .rs-buy-row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-    .rs-supplier { font-size: 15px; font-weight: 700; color: #1e3a8a; word-break: break-word; }
-    .rs-supplier.kosong { color: var(--text-muted); font-weight: 600; font-size: 13px; }
-    .rs-buy-date { font-size: 13px; color: #475569; white-space: nowrap; }
-    .rs-note { font-size: 12px; color: var(--text-muted); margin-top: 16px; line-height: 1.5; }
+    .rs-pill { flex-shrink: 0; display: inline-flex; align-items: center; height: 26px; padding: 0 11px; border-radius: 999px;
+               font-size: 12px; font-weight: 700; white-space: nowrap; }
+    .rs-pill.habis { background: var(--ink); color: #fff; }
+    .rs-pill.tipis { background: var(--wait-soft); color: var(--wait); }
+
+    /* dua angka dalam satu kotak abu, dipisah garis tipis */
+    .rs-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 14px; background: #FAFAFA;
+                border: 1px solid #F1F1F2; border-radius: 14px; }
+    .rs-fact { padding: 10px 14px; min-width: 0; }
+    .rs-fact + .rs-fact { border-left: 1px solid #ECECEE; }
+    .rs-fact-label { font-size: 11.5px; color: var(--text-muted); }
+    .rs-fact-val { font-size: 15px; font-weight: 700; color: var(--ink); margin-top: 2px; white-space: nowrap; }
+    .rs-fact-sub > span { white-space: nowrap; }
+    .rs-fact-sub { font-size: 11.5px; color: var(--text-muted); margin-top: 2px; line-height: 1.4; }
+    .rs-fact-val.tipis { color: var(--wait); }
+
+    .rs-buy { margin-top: auto; padding-top: 12px; }
+    .rs-buy-inner { padding-top: 12px; border-top: 1px solid #F1F1F2; }
+    .rs-buy-label { font-size: 11.5px; color: var(--text-muted); margin-bottom: 3px; }
+    .rs-buy-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .rs-supplier { display: inline-flex; align-items: center; gap: 7px; min-width: 0; font-size: 14px; font-weight: 600; color: var(--ink); }
+    .rs-supplier svg { width: 15px; height: 15px; flex-shrink: 0; color: #A1A1AA; }
+    .rs-supplier span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .rs-supplier.kosong { color: var(--text-muted); font-weight: 500; font-size: 13px; }
+    .rs-buy-date { font-size: 12.5px; color: var(--text-muted); white-space: nowrap; }
+    .rs-note { font-size: 12px; color: var(--text-muted); margin-top: 18px; line-height: 1.55; }
 
     @media (max-width: 768px) {
       .page { padding: 14px !important; }
-      .rs-stats { max-width: none; }
-      .rs-tabs { flex: 1 1 100%; }
-      .rs-tab { flex: 1; padding: 0 6px; }
-      .rs-search { max-width: none; }
-      .rs-list { grid-template-columns: 1fr; }
+      .rs-intro { font-size: 12.5px; margin-bottom: 12px; }
+      body.ui-v2 .rs-tools .seg-tabs { display: flex; flex: 1 1 100%; }
+      body.ui-v2 .rs-tools .seg-tabs button { flex: 1; justify-content: center; padding: 0 6px; height: 44px; }
+      .rs-search-wrap { max-width: none; flex-basis: 100%; }
+      .rs-list { grid-template-columns: 1fr; gap: 12px; }
+      .rs-card { padding: 15px 16px; }
       .btn-refresh-label { display: none; }
     }
   </style>
 </head>
-<body>
+<body class="ui-v2">
 <div class="layout">
   <aside class="sidebar">
     <div class="sidebar-logo">
@@ -109,7 +114,7 @@
         <p>Barang laku yang sudah habis atau hampir habis</p>
       </div>
       <div class="topbar-right">
-        <button class="btn btn-ghost btn-sm" onclick="loadData()">🔄<span class="btn-refresh-label"> Muat ulang</span></button>
+        <button class="btn btn-ghost btn-sm" onclick="loadData()" title="Muat ulang"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg><span class="btn-refresh-label"> Muat ulang</span></button>
         <div class="user-avatar">A</div>
       </div>
     </header>
@@ -118,24 +123,16 @@
       <div class="rs-wrap">
         <p class="rs-intro">Barang yang terjual dalam 90 hari terakhir dan stoknya sudah habis, atau akan habis dalam 7 hari menurut kecepatan jualnya. Paling mendesak di atas.</p>
 
-        <div class="rs-stats">
-          <div class="rs-stat habis">
-            <div class="rs-stat-label">Sudah habis</div>
-            <div class="rs-stat-val"><span id="count-habis">–</span> <small>produk</small></div>
-          </div>
-          <div class="rs-stat tipis">
-            <div class="rs-stat-label">Habis ≤ 7 hari lagi</div>
-            <div class="rs-stat-val"><span id="count-tipis">–</span> <small>produk</small></div>
-          </div>
-        </div>
-
         <div class="rs-tools">
-          <div class="rs-tabs" role="tablist">
-            <button class="rs-tab active" data-tab="semua" onclick="setTab('semua')">Semua (<span id="tab-semua">0</span>)</button>
-            <button class="rs-tab" data-tab="habis" onclick="setTab('habis')">Habis (<span id="tab-habis">0</span>)</button>
-            <button class="rs-tab" data-tab="tipis" onclick="setTab('tipis')">Menipis (<span id="tab-tipis">0</span>)</button>
+          <div class="seg-tabs" role="tablist">
+            <button class="active" data-tab="semua" onclick="setTab('semua')">Semua <span class="seg-count" id="tab-semua">0</span></button>
+            <button data-tab="habis" onclick="setTab('habis')">Habis <span class="seg-count c-habis" id="tab-habis">0</span></button>
+            <button data-tab="tipis" onclick="setTab('tipis')">Menipis <span class="seg-count c-tipis" id="tab-tipis">0</span></button>
           </div>
-          <input type="search" id="rs-search" class="rs-search" placeholder="Cari nama / SKU..." aria-label="Cari produk" oninput="handleSearch()">
+          <div class="rs-search-wrap">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <input type="search" id="rs-search" class="rs-search" placeholder="Cari nama / SKU..." aria-label="Cari produk" oninput="handleSearch()">
+          </div>
         </div>
 
         <div id="rs-list" class="rs-list">
@@ -326,7 +323,7 @@
 
   function setTab(tab) {
     currentTab = tab;
-    document.querySelectorAll('.rs-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+    document.querySelectorAll('.rs-tools .seg-tabs button').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
     render();
   }
 
@@ -357,6 +354,8 @@
     return `± ${Math.round(h)} hari lagi`;
   }
 
+  const SUPPLIER_ICO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l1.5-5h15L21 9"/><path d="M4 9v11h16V9"/><path d="M3 9h18"/><path d="M9 20v-6h6v6"/></svg>';
+
   function cardHtml(r) {
     const p = r.p, unit = p.unit || 'pcs';
     const habis = r.status === 'habis';
@@ -375,7 +374,7 @@
     if (po) {
       const nama = (po.supplier_name || '').trim();
       buyHtml = `<div class="rs-buy-row">
-          <span class="rs-supplier${nama ? '' : ' kosong'}">${nama ? escapeHtml(nama) : 'Nama supplier tidak diisi'}</span>
+          <span class="rs-supplier${nama ? '' : ' kosong'}">${SUPPLIER_ICO}<span>${nama ? escapeHtml(nama) : 'Nama supplier tidak diisi'}</span></span>
           <span class="rs-buy-date">${formatDate(po.purchase_date)}</span>
         </div>`;
     } else if (lastBuy.loaded) {
@@ -397,8 +396,8 @@
       <div class="rs-facts">
         <div class="rs-fact">
           <div class="rs-fact-label">Laku</div>
-          <div class="rs-fact-val">${perMingguLabel(r.perMinggu)} ${escapeHtml(unit)}/minggu</div>
-          <div class="rs-fact-sub">${escapeHtml(qtyLabel(r.total, unit))} / 90 hari</div>
+          <div class="rs-fact-val">${perMingguLabel(r.perMinggu)} ${escapeHtml(unit)}<span style="font-weight:500;color:var(--text-muted)">/minggu</span></div>
+          <div class="rs-fact-sub"><span>${escapeHtml(qtyLabel(r.total, unit))}</span> <span>/ 90 hari</span></div>
         </div>
         <div class="rs-fact">
           <div class="rs-fact-label">${whenLabel}</div>
@@ -406,21 +405,21 @@
           ${whenSub ? `<div class="rs-fact-sub">${whenSub}</div>` : ''}
         </div>
       </div>
-      <div class="rs-buy">
-        <div class="rs-fact-label">Terakhir beli di</div>
+      <div class="rs-buy"><div class="rs-buy-inner">
+        <div class="rs-buy-label">Terakhir beli di</div>
         ${buyHtml}
-      </div>
+      </div></div>
     </div>`;
   }
 
   function render() {
     const nHabis = rows.filter(r => r.status === 'habis').length;
     const nTipis = rows.length - nHabis;
-    document.getElementById('count-habis').textContent = nHabis;
-    document.getElementById('count-tipis').textContent = nTipis;
-    document.getElementById('tab-semua').textContent = rows.length;
-    document.getElementById('tab-habis').textContent = nHabis;
-    document.getElementById('tab-tipis').textContent = nTipis;
+    for (const [id, n] of [['tab-semua', rows.length], ['tab-habis', nHabis], ['tab-tipis', nTipis]]) {
+      const c = document.getElementById(id);
+      c.textContent = n;
+      c.classList.toggle('zero', n === 0);
+    }
 
     const q = document.getElementById('rs-search').value.trim().toLowerCase();
     const list = rows.filter(r =>
