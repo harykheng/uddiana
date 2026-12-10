@@ -121,6 +121,9 @@ Menu `data-super-admin` hanya tampil untuk `super_admin` (CSS + `body.is-super-a
 </div>
 ```
 
+### Tema V2 (hitam + merah marun logo) — PREVIEW, belum di main
+`css/theme-v2.css` dimuat **setelah** `style.css`, aktif kalau `<body class="ui-v2">`. Semua aturannya di-scope ke `body.ui-v2`, jadi halaman yang belum dimigrasi tidak berubah. Warna brand `--brand: #9D152C` (diambil dari `logo2.png`), hitam `--ink: #141414`. Status naik/turun/menunggu sengaja **bukan** merah brand (`--up` hijau, `--down` oranye, `--wait` amber) supaya "turun/habis" tidak tertukar dengan aksen brand. Logo sidebar = `img/logo-mark.png` (huruf D dari `logo2.png`, latar transparan). Baru `index.html` yang memakai; migrasi halaman lain satu per satu: tambah `<link>` + class `ui-v2`.
+
 ### Mobile Sidebar
 `auth.js` otomatis inject hamburger button ke `.topbar` dan overlay backdrop saat `updateSidebarUser()` dipanggil. Tidak perlu kode tambahan di halaman.
 
