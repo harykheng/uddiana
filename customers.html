@@ -30,6 +30,9 @@
     .cust-actions { display:flex; gap:4px; flex-wrap:nowrap; }
     .cust-actions .btn-icon { width:32px; height:32px; font-size:14px; }
     .cust-actions .btn-icon.danger:hover { border-color: var(--danger); color: var(--danger); }
+    /* Tooltip langsung muncul (.tippy di style.css); tombol terakhir rata kanan supaya tidak terpotong tepi tabel */
+    .cust-actions .tippy { cursor: pointer; }
+    .cust-actions .tippy:last-child::after { left: auto; right: 0; transform: none; }
   </style>
 </head>
 <body>
@@ -304,11 +307,11 @@
         <td class="text-right nowrap">${st.count > 0 ? piutangChip : '—'}</td>
         <td>
           <div class="cust-actions">
-            <button class="btn-icon" onclick="copyCatalogLink('${c.id}')" title="Salin link katalog toko ini">🔗</button>
-            <button class="btn-icon" onclick="sendCatalogLinkWa('${c.id}')" title="Kirim link katalog lewat WhatsApp ke nomor toko ini">📲</button>
-            <button class="btn-icon" onclick="openHistory('${c.id}')" title="Riwayat faktur">📋</button>
-            <button class="btn-icon" onclick="openEditCustomer('${c.id}')" title="Edit customer">✏️</button>
-            <button class="btn-icon danger" onclick="deleteCustomer('${c.id}','${escapeHtml(c.name)}')" title="Hapus customer">🗑</button>
+            <button class="btn-icon tippy" onclick="copyCatalogLink('${c.id}')" data-tip="Salin link katalog" aria-label="Salin link katalog">🔗</button>
+            <button class="btn-icon tippy" onclick="sendCatalogLinkWa('${c.id}')" data-tip="Kirim link katalog via WA" aria-label="Kirim link katalog via WA">📲</button>
+            <button class="btn-icon tippy" onclick="openHistory('${c.id}')" data-tip="Riwayat faktur" aria-label="Riwayat faktur">📋</button>
+            <button class="btn-icon tippy" onclick="openEditCustomer('${c.id}')" data-tip="Edit customer" aria-label="Edit customer">✏️</button>
+            <button class="btn-icon danger tippy" onclick="deleteCustomer('${c.id}','${escapeHtml(c.name)}')" data-tip="Hapus customer" aria-label="Hapus customer">🗑</button>
           </div>
         </td>
       </tr>`;
