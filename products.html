@@ -68,21 +68,77 @@
     .import-result.error   { background: #fef2f2; border: 1px solid #fca5a5; color: #991b1b; }
     .import-result ul { margin: 6px 0 0 16px; }
 
-    /* ── PRODUCT INFO TABS ── */
-    #pi-tab-in.active, #pi-tab-out.active, #pi-tab-card.active {
-      color: var(--primary) !important;
-      border-bottom-color: var(--primary) !important;
-    }
-    .kartu-stok-table { width:100%; border-collapse:collapse; font-size:12px; }
-    .kartu-stok-table th { background:#f8fafc; padding:7px 8px; text-align:left; border-bottom:1px solid #e2e8f0; font-size:11px; text-transform:uppercase; color:var(--text-muted); font-weight:700; position:sticky; top:0; }
-    .kartu-stok-table td { padding:7px 8px; border-bottom:1px solid #f1f5f9; vertical-align:top; }
-    .kartu-stok-table .num { text-align:right; }
-    .kartu-stok-table .in-qty  { color:#16a34a; font-weight:700; }
-    .kartu-stok-table .out-qty { color:#ef4444; font-weight:700; }
-    .kartu-stok-table .saldo   { font-weight:700; color:var(--text); }
+    /* ── MODAL INFO PRODUK ── */
+    #modal-product-info .pi-modal { max-width: 760px; }
+    .pi-title { margin:0; font-size:18px; line-height:1.3; }
+    .pi-meta { display:flex; align-items:center; gap:8px; margin-top:4px; font-size:12.5px; color:#71717A; flex-wrap:wrap; }
+    .pi-meta .pt-sku { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size:12px; color:#52525B; }
+    .pi-meta .pt-sku:not(:empty) + span:not(:empty)::before { content:'·'; margin-right:8px; color:#D4D4D8; }
+    .pi-summary { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); background:#FAFAFA; border:1px solid #F1F1F2; border-radius:14px; margin:16px 0 14px; }
+    .pi-summary.two { grid-template-columns:repeat(2, minmax(0,1fr)); }
+    .pi-sum { padding:12px 16px; min-width:0; }
+    .pi-sum + .pi-sum { border-left:1px solid #ECECEE; }
+    .pi-sum-label { font-size:11.5px; color:#71717A; }
+    .pi-sum-val { font-size:17px; font-weight:800; color:var(--ink); margin-top:2px; white-space:nowrap; font-variant-numeric: tabular-nums; }
+    .pi-sum-val small { font-size:12px; font-weight:500; color:#71717A; }
+    .pi-sum-val.out { color:var(--down); } .pi-sum-val.warn { color:var(--wait); }
+    .pi-sum-sub { font-size:11.5px; color:#A1A1AA; margin-top:2px; display:flex; gap:8px; align-items:center; white-space:nowrap; }
+    .pi-sum-sub .st { font-size:11.5px; }
+    body.ui-v2 .pi-tabs { display:flex; width:100%; margin-bottom:12px; }
+    body.ui-v2 .pi-tabs button { flex:1; justify-content:center; height:36px; padding:0 8px; }
+    .pi-panel { max-height:400px; overflow-y:auto; }
+    .pi-total { font-size:12.5px; color:#71717A; margin:2px 0 6px; }
+    .pi-total b { color:var(--ink); }
+    .mv-row { display:flex; align-items:center; gap:12px; padding:11px 2px; border-bottom:1px solid #F4F4F5; }
+    .mv-row:last-child { border-bottom:none; }
+    .mv-ico { flex-shrink:0; width:30px; height:30px; border-radius:9px; display:flex; align-items:center; justify-content:center; font-size:15px; font-weight:700; }
+    .mv-ico.in  { background:var(--up-soft); color:var(--up); }
+    .mv-ico.out { background:var(--down-soft); color:var(--down); }
+    .mv-main { flex:1; min-width:0; }
+    .mv-date { font-size:13px; font-weight:600; color:var(--ink); }
+    .mv-sub { font-size:12px; color:#71717A; margin-top:2px; display:flex; align-items:center; flex-wrap:wrap; gap:4px 6px; }
+    .mv-qty { font-size:14px; font-weight:700; flex-shrink:0; white-space:nowrap; font-variant-numeric: tabular-nums; }
+    .mv-qty.in { color:var(--up); } .mv-qty.out { color:var(--down); }
+    .mv-chip { font-size:10.5px; font-weight:600; padding:2px 8px; border-radius:999px; white-space:nowrap; background:#F1F1F2; color:#52525B; }
+    .mv-chip.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .mv-chip.exp-bad { background:#FEE2E2; color:#991B1B; }
+    .mv-chip.exp-warn { background:var(--wait-soft); color:var(--wait); }
+    .pi-empty { text-align:center; padding:28px; color:#A1A1AA; font-size:13px; }
+
+    .kartu-stok-table { width:100%; border-collapse:collapse; font-size:12.5px; }
+    body.ui-v2 .layout .kartu-stok-table th, .kartu-stok-table th { background:#fff; padding:8px 10px; text-align:left; border-bottom:1px solid var(--border); font-size:12px; color:#8B8B92; font-weight:500; text-transform:none; letter-spacing:0; position:sticky; top:0; z-index:1; }
+    .kartu-stok-table td { padding:9px 10px; border-bottom:1px solid #F4F4F5; vertical-align:top; }
+    .kartu-stok-table .num { text-align:right; white-space:nowrap; font-variant-numeric: tabular-nums; }
+    .kartu-stok-table .in-qty  { color:var(--up); font-weight:700; }
+    .kartu-stok-table .out-qty { color:var(--down); font-weight:700; }
+    .kartu-stok-table .saldo   { font-weight:700; color:var(--ink); }
+    .ks-m-date { display:none; font-size:11px; color:#A1A1AA; margin-bottom:1px; }
+    .ks-wrap { max-height:360px; overflow-y:auto; border:1px solid #F1F1F2; border-radius:12px; }
     .ks-filter { display:flex; gap:8px; align-items:center; margin-bottom:10px; flex-wrap:wrap; }
-    .ks-filter input[type=date] { padding:5px 8px; border:1px solid var(--border); border-radius:6px; font-size:12px; background:var(--surface); color:var(--text); }
-    .ks-filter .ks-summary { font-size:12px; color:var(--text-muted); margin-left:auto; }
+    .ks-filter input[type=date] { width:150px !important; flex:0 0 auto; height:36px; padding:0 10px; border:1px solid var(--border); border-radius:10px; font-size:12.5px; background:#fff; color:var(--text); font-family:inherit; }
+    .ks-filter .ks-lbl { font-size:12px; color:#71717A; }
+    .ks-filter .ks-reset { height:36px; padding:0 12px; border:1px solid var(--border); border-radius:10px; background:#fff; cursor:pointer; color:#52525B; font-size:12px; font-family:inherit; }
+    .ks-filter .ks-summary { margin-left:auto; display:flex; gap:6px; flex-wrap:wrap; }
+    .ks-chip { font-size:11.5px; font-weight:600; padding:4px 10px; border-radius:999px; white-space:nowrap; background:#F1F1F2; color:#52525B; }
+    .ks-chip.in { background:var(--up-soft); color:var(--up); }
+    .ks-chip.out { background:var(--down-soft); color:var(--down); }
+
+    @media (max-width: 768px) {
+      .pi-summary { grid-template-columns:repeat(2, minmax(0,1fr)); }
+      .pi-summary .pi-sum:first-child { grid-column:1 / -1; border-bottom:1px solid #ECECEE; }
+      .pi-summary .pi-sum:nth-child(2) { border-left:none; }
+      .pi-summary.two .pi-sum:nth-child(2) { grid-column:1 / -1; }
+      body.ui-v2 .pi-tabs button { font-size:12.5px; padding:0 4px; }
+      .pi-tutup { display:none; }
+      #modal-product-info .modal-footer { display:none; }
+      .ks-filter .ks-summary { margin-left:0; width:100%; }
+      .ks-filter input[type=date] { width:auto !important; flex:1 1 0; min-width:0; }
+      .kartu-stok-table { font-size:12px; }
+      .kartu-stok-table .ks-date { display:none; }
+      .ks-m-date { display:block; }
+      .pi-lg { display:none; }
+      .kartu-stok-table th, .kartu-stok-table td { padding:8px 6px; }
+    }
 
     /* ── MOBILE CARDS ── */
     @media (max-width: 768px) {
@@ -121,6 +177,37 @@
     .product-card-stock-out  { color: #dc2626; font-weight: 700; }
     .product-card-price { color: #0f172a; }
     .product-card-cost  { color: #64748b; font-size: 12px; }
+
+
+    /* ═══ MODAL TAMBAH / EDIT PRODUK ═══ */
+    #modal-product .pf-modal { max-width: 720px; }
+    .pf-sub { font-size:12.5px; color:#71717A; margin-top:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .pf-sec { padding-bottom:6px; margin-bottom:16px; border-bottom:1px solid #F1F1F2; }
+    .pf-sec-title { font-size:12px; font-weight:700; color:#A1A1AA; letter-spacing:.04em; text-transform:uppercase; margin-bottom:10px; }
+    .pf-grid { display:grid; gap:0 14px; }
+    .pf-grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .pf-grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .pf-req { color: var(--brand); }
+    #modal-product label { font-size:12.5px; font-weight:600; color:#3F3F46; }
+    #modal-product input[type="text"], #modal-product input[type="number"], #modal-product select { height:42px; width:100%; }
+    #modal-product textarea { min-height:72px; }
+    .category-wrap .ts-wrapper { flex:1; min-width:0; }
+    .pf-money { position:relative; }
+    .pf-money > span { position:absolute; left:12px; top:50%; transform:translateY(-50%); font-size:13px; color:#A1A1AA; pointer-events:none; }
+    .pf-money input { padding-left:36px !important; font-variant-numeric: tabular-nums; }
+    .pf-hint { font-size:11.5px; color:#A1A1AA; margin-top:5px; min-height:15px; }
+    .pf-hint b { color:#52525B; font-weight:600; }
+    .pf-hint .up { color: var(--up); font-weight:600; }
+    .pf-hint .bad { color:#B91C1C; font-weight:600; }
+    body.ui-v2 .btn-add-cat { width:42px; height:42px; border-radius:10px; color:var(--ink); font-size:18px; }
+    body.ui-v2 .btn-add-cat:hover { background:var(--ink); border-color:var(--ink); color:#fff; }
+    #modal-product .ts-wrapper .ts-control { height:42px; display:flex; align-items:center; flex-wrap:nowrap; overflow:hidden; }
+    #modal-product .ts-wrapper .ts-control > .item { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    @media (max-width: 768px) {
+      .pf-grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .pf-row-produk > .form-group:nth-child(2) { grid-column: 1 / -1; order: 3; }   /* SKU | Satuan, lalu Kategori selebar layar */
+      .pf-row-harga > .form-group:first-child { grid-column: 1 / -1; }               /* Harga Jual penuh, Shopee | Modal */
+    }
 
     /* ═══ TEMA V2 — daftar produk ═══ */
     body.ui-v2 .main { min-width: 0; }           /* tabel lebar tidak lagi mendorong halaman (tombol Tambah Produk hilang ke kanan) */
@@ -373,77 +460,93 @@
 
 <!-- MODAL ADD/EDIT PRODUCT -->
 <div class="modal-overlay" id="modal-product" data-no-overlay-close>
-  <div class="modal">
+  <div class="modal pf-modal">
     <div class="modal-header">
-      <h3 id="modal-product-title">Tambah Produk</h3>
+      <div style="min-width:0">
+        <h3 id="modal-product-title">Tambah Produk</h3>
+        <div id="modal-product-sub" class="pf-sub"></div>
+      </div>
       <button class="modal-close" onclick="closeModal('modal-product')">×</button>
     </div>
     <div class="modal-body">
       <input type="hidden" id="product-id">
-      <div class="form-row">
+
+      <div class="pf-sec">
+        <div class="pf-sec-title">Produk</div>
         <div class="form-group">
-          <label>Nama Produk *</label>
-          <input type="text" id="product-name" placeholder="Nama produk">
+          <label>Nama Produk <span class="pf-req">*</span></label>
+          <input type="text" id="product-name" placeholder="Nama produk lengkap, termasuk ukuran / varian">
         </div>
-        <div class="form-group">
-          <label>SKU</label>
-          <input type="text" id="product-sku" placeholder="Contoh: ELEC-001 (opsional)">
-        </div>
-      </div>
-      <div class="form-row">
-        <div class="form-group">
-          <label>Kategori</label>
-          <div class="category-wrap">
-            <select id="product-category">
-              <option value="">-- Pilih Kategori --</option>
+        <div class="pf-grid pf-grid-3 pf-row-produk">
+          <div class="form-group">
+            <label>SKU</label>
+            <input type="text" id="product-sku" placeholder="Kosongkan = otomatis">
+          </div>
+          <div class="form-group">
+            <label>Kategori</label>
+            <div class="category-wrap">
+              <select id="product-category">
+                <option value="">-- Pilih Kategori --</option>
+              </select>
+              <button class="btn-add-cat" onclick="openAddCategory()" title="Tambah kategori baru">+</button>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Satuan</label>
+            <select id="product-unit">
+              <option value="pcs">pcs</option>
+              <option value="unit">unit</option>
+              <option value="pack">pack</option>
+              <option value="kg">kg</option>
+              <option value="liter">liter</option>
+              <option value="box">box</option>
+              <option value="lusin">lusin</option>
+              <option value="rim">rim</option>
             </select>
-            <button class="btn-add-cat" onclick="openAddCategory()" title="Tambah kategori baru">+</button>
           </div>
         </div>
-        <div class="form-group">
-          <label>Satuan</label>
-          <select id="product-unit">
-            <option value="pcs">pcs</option>
-            <option value="unit">unit</option>
-            <option value="pack">pack</option>
-            <option value="kg">kg</option>
-            <option value="liter">liter</option>
-            <option value="box">box</option>
-            <option value="lusin">lusin</option>
-            <option value="rim">rim</option>
-          </select>
+      </div>
+
+      <div class="pf-sec">
+        <div class="pf-sec-title">Harga</div>
+        <div class="pf-grid pf-grid-3 pf-row-harga">
+          <div class="form-group">
+            <label>Harga Jual <span class="pf-req">*</span></label>
+            <div class="pf-money"><span>Rp</span><input type="text" inputmode="numeric" data-number id="product-price" placeholder="0"></div>
+            <div class="pf-hint" id="pf-hint-price"></div>
+          </div>
+          <div class="form-group">
+            <label>Harga Shopee</label>
+            <div class="pf-money"><span>Rp</span><input type="text" inputmode="numeric" data-number id="product-price-shopee" placeholder="0"></div>
+            <div class="pf-hint">0 = tidak dijual di Shopee</div>
+          </div>
+          <div class="form-group col-harga-modal">
+            <label>Harga Modal</label>
+            <div class="pf-money"><span>Rp</span><input type="text" inputmode="numeric" data-number id="product-cost" placeholder="0"></div>
+            <div class="pf-hint" id="pf-hint-cost"></div>
+          </div>
         </div>
       </div>
-      <div class="form-row">
-        <div class="form-group">
-          <label>Harga Jual Biasa (Rp) *</label>
-          <input type="text" inputmode="numeric" data-number id="product-price" placeholder="0">
-        </div>
-        <div class="form-group">
-          <label>Harga Jual Shopee (Rp)</label>
-          <input type="text" inputmode="numeric" data-number id="product-price-shopee" placeholder="0">
-        </div>
-      </div>
-      <div class="form-row">
-        <div class="form-group col-harga-modal">
-          <label>Harga Modal (Rp)</label>
-          <input type="text" inputmode="numeric" data-number id="product-cost" placeholder="0">
-        </div>
-        <div class="form-group">
-          <label>Stok Awal</label>
-          <input type="number" id="product-stock" placeholder="0" min="0" style="width:100%">
+
+      <div class="pf-sec">
+        <div class="pf-sec-title">Stok</div>
+        <div class="pf-grid pf-grid-2">
+          <div class="form-group">
+            <label id="product-stock-label">Stok Awal</label>
+            <input type="number" id="product-stock" placeholder="0" min="0">
+            <div class="pf-hint" id="pf-hint-stock"></div>
+          </div>
+          <div class="form-group">
+            <label>Minimum Stok</label>
+            <input type="number" id="product-min-stock" placeholder="0" min="0">
+            <div class="pf-hint">Di bawah angka ini produk ditandai Menipis</div>
+          </div>
         </div>
       </div>
-      <div class="form-row">
-        <div class="form-group">
-          <label>Minimum Stok</label>
-          <input type="number" id="product-min-stock" placeholder="0" min="0" style="width:100%">
-        </div>
-        <div class="form-group"></div>
-      </div>
+
       <div class="form-group mb-0">
-        <label>Deskripsi</label>
-        <textarea id="product-desc" placeholder="Deskripsi produk (opsional)"></textarea>
+        <label>Deskripsi <span style="font-weight:400;color:#A1A1AA">(opsional)</span></label>
+        <textarea id="product-desc" placeholder="Catatan produk, mis. varian warna, isi per dus"></textarea>
       </div>
     </div>
     <div class="modal-footer">
@@ -1329,6 +1432,44 @@
     renderProducts();
   }
 
+  // ── Form Tambah/Edit: keterangan kecil di bawah kolom (cuma tampilan, tidak ikut disimpan)
+  let _pfMode = 'add', _pfOldStock = 0;
+  function setProductFormMode(mode, p) {
+    _pfMode = mode;
+    _pfOldStock = mode === 'edit' ? (Number(p?.stock_quantity) || 0) : 0;
+    document.getElementById('modal-product-sub').textContent =
+      mode === 'edit' ? [p.sku, p.categories?.name].filter(Boolean).join(' · ')
+      : mode === 'dup' ? `Salinan dari ${p.name} — stok mulai 0` : '';
+    document.getElementById('product-stock-label').textContent = mode === 'edit' ? 'Stok Sekarang' : 'Stok Awal';
+    updateProductHints();
+  }
+  function updateProductHints() {
+    const price = parseFormattedNumber(document.getElementById('product-price').value);
+    const cost  = parseFormattedNumber(document.getElementById('product-cost').value);
+    const unit  = document.getElementById('product-unit').value;
+    document.getElementById('pf-hint-price').innerHTML = price > 0
+      ? (unit === 'pcs' ? `= <b>${formatCurrency(Math.ceil((price * 12) / 100) * 100)}</b> /lusin` : '')
+      : 'Wajib lebih dari 0';
+    const hc = document.getElementById('pf-hint-cost');
+    if (price > 0 && cost > 0) {
+      const untung = price - cost, pct = untung / price * 100;
+      hc.innerHTML = untung >= 0
+        ? `Untung <span class="up">${formatCurrency(untung)}</span> /${escapeHtml(unit)} (${pct.toLocaleString('id-ID', { maximumFractionDigits: 1 })}%)`
+        : `<span class="bad">Rugi ${formatCurrency(-untung)}</span> /${escapeHtml(unit)} — modal di atas harga jual`;
+    } else hc.innerHTML = '';
+    const hs = document.getElementById('pf-hint-stock');
+    if (_pfMode === 'edit') {
+      const now = parseInt(document.getElementById('product-stock').value) || 0;
+      const d = now - _pfOldStock;
+      hs.innerHTML = d === 0 ? 'Diubah = tercatat sebagai penyesuaian stok'
+        : `<b>${d > 0 ? '+' : '−'}${Math.abs(d)}</b> dari ${_pfOldStock} — dicatat sebagai penyesuaian stok`;
+    } else hs.innerHTML = 'Stok yang sudah ada di gudang saat produk dibuat';
+  }
+  ['product-price', 'product-cost', 'product-stock', 'product-unit'].forEach(id => {
+    const el = document.getElementById(id);
+    el?.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', updateProductHints);
+  });
+
   function openAddProduct() {
     document.getElementById('product-id').value = '';
     ['product-name','product-sku','product-desc'].forEach(id => document.getElementById(id).value = '');
@@ -1338,6 +1479,7 @@
     if (categoryTomSelect) categoryTomSelect.setValue('', true);
     document.getElementById('product-unit').value = 'pcs';
     document.getElementById('modal-product-title').textContent = 'Tambah Produk';
+    setProductFormMode('add');
     openModal('modal-product');
   }
 
@@ -1356,6 +1498,7 @@
     document.getElementById('product-min-stock').value = p.min_stock || 0;
     document.getElementById('product-desc').value = p.description || '';
     document.getElementById('modal-product-title').textContent = 'Duplikat Produk';
+    setProductFormMode('dup', p);
     openModal('modal-product');
   }
 
@@ -1374,6 +1517,7 @@
     document.getElementById('product-min-stock').value = p.min_stock || 0;
     document.getElementById('product-desc').value = p.description || '';
     document.getElementById('modal-product-title').textContent = 'Edit Produk';
+    setProductFormMode('edit', p);
     openModal('modal-product');
   }
 
@@ -1990,18 +2134,18 @@
   // oleh halaman ini — jadi perubahan dari pembelian, import CSV, update massal,
   // sampai UPDATE manual di SQL Editor semuanya ikut tercatat.
   const COST_SOURCE_LABEL = {
-    awal:          { text: 'Data awal',      color: '#64748b', bg: '#f1f5f9' },
-    create:        { text: 'Produk baru',    color: '#64748b', bg: '#f1f5f9' },
-    purchase:      { text: 'Dari pembelian', color: '#166534', bg: '#dcfce7' },
-    purchase_edit: { text: 'Edit pembelian', color: '#92400e', bg: '#fef9c3' },
-    purchase_cancel: { text: 'Batal pembelian', color: '#92400e', bg: '#fef9c3' },
-    manual:        { text: 'Diubah manual',  color: '#9a3412', bg: '#ffedd5' },
+    awal:          { text: 'Data awal',      color: '#52525B', bg: '#F1F1F2' },
+    create:        { text: 'Produk baru',    color: '#52525B', bg: '#F1F1F2' },
+    purchase:      { text: 'Dari pembelian', color: 'var(--up)', bg: 'var(--up-soft)' },
+    purchase_edit: { text: 'Edit pembelian', color: 'var(--wait)', bg: 'var(--wait-soft)' },
+    purchase_cancel: { text: 'Batal pembelian', color: 'var(--wait)', bg: 'var(--wait-soft)' },
+    manual:        { text: 'Diubah manual',  color: 'var(--down)', bg: 'var(--down-soft)' },
   };
 
   async function loadCostLog() {
     const el = document.getElementById('pi-panel-cost');
     const id = _piProductId;
-    el.innerHTML = '<div style="text-align:center;padding:20px;color:var(--text-muted)">Memuat riwayat...</div>';
+    el.innerHTML = '<div class="pi-empty">Memuat riwayat...</div>';
 
     const { data: logs, error } = await supabase
       .from('product_cost_logs')
@@ -2017,7 +2161,7 @@
     _piCostLoaded = true;
 
     if (!logs?.length) {
-      el.innerHTML = '<div style="text-align:center;padding:24px;color:var(--text-muted);font-size:13px">Belum ada riwayat perubahan harga modal</div>';
+      el.innerHTML = '<div class="pi-empty">Belum ada riwayat perubahan harga modal</div>';
       return;
     }
 
@@ -2036,14 +2180,14 @@
     const netto = Number(last.new_cost) - Number(first.new_cost);
 
     const ringkas = changes.length
-      ? `<div style="background:#f8fafc;border:1px solid var(--border);border-radius:8px;padding:10px 12px;margin-bottom:12px;font-size:12.5px;line-height:1.6">
+      ? `<div style="background:#FAFAFA;border:1px solid #F1F1F2;border-radius:12px;padding:12px 14px;margin-bottom:10px;font-size:12.5px;line-height:1.6">
            <strong>${changes.length}×</strong> berubah sejak ${formatDate(first.changed_at)} ·
            <strong>${formatCurrency(first.new_cost)}</strong> → <strong>${formatCurrency(last.new_cost)}</strong>
            <span style="color:${netto > 0 ? '#dc2626' : netto < 0 ? '#16a34a' : 'var(--text-muted)'};font-weight:700">
              ${netto > 0 ? '▲ naik ' : netto < 0 ? '▼ turun ' : ''}${netto !== 0 ? formatCurrency(Math.abs(netto)) : '(sama)'}
            </span>
          </div>`
-      : `<div style="background:#f8fafc;border:1px solid var(--border);border-radius:8px;padding:10px 12px;margin-bottom:12px;font-size:12.5px">
+      : `<div style="background:#FAFAFA;border:1px solid #F1F1F2;border-radius:12px;padding:12px 14px;margin-bottom:10px;font-size:12.5px">
            Harga modal <strong>belum pernah berubah</strong> sejak dicatat (${formatCurrency(last.new_cost)}).
          </div>`;
 
@@ -2055,13 +2199,13 @@
       const who = l.changed_by ? (userMap[l.changed_by] || 'User lain') : (isBaseline ? '' : 'Langsung dari database');
       const po = l.reference_id ? poMap[l.reference_id] : null;
       return `
-      <div style="display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-bottom:1px solid #f1f5f9">
+      <div style="display:flex;align-items:flex-start;gap:10px;padding:11px 2px;border-bottom:1px solid #F4F4F5">
         <div style="flex:1;min-width:0">
           <div style="font-size:13px;font-weight:600">${formatDate(l.changed_at)}
             <span style="font-weight:400;color:var(--text-muted);font-size:11.5px">${new Date(l.changed_at).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})}</span>
           </div>
           <div style="margin-top:3px;display:flex;align-items:center;flex-wrap:wrap;gap:6px">
-            <span style="background:${src.bg};color:${src.color};padding:1px 7px;border-radius:10px;font-size:10.5px;font-weight:700">${escapeHtml(src.text)}</span>
+            <span style="background:${src.bg};color:${src.color};padding:2px 8px;border-radius:999px;font-size:10.5px;font-weight:600">${escapeHtml(src.text)}</span>
             ${po ? `<span style="font-size:11.5px;color:var(--text-muted);font-family:monospace">${escapeHtml(po)}</span>` : ''}
             ${who ? `<span style="font-size:11.5px;color:var(--text-muted)">${escapeHtml(who)}</span>` : ''}
           </div>
@@ -2087,12 +2231,34 @@
     _piRefMap = {};
     _ksExpanded = new Set();
     document.getElementById('pi-name').textContent = p.name;
-    document.getElementById('pi-sku').textContent  = p.sku ? `SKU: ${p.sku}` : '';
-    document.getElementById('pi-stock').textContent = `Stok: ${p.stock_quantity} pcs`;
-    document.getElementById('pi-panel-in').innerHTML  = '<div style="text-align:center;padding:20px;color:var(--text-muted)">Memuat...</div>';
-    document.getElementById('pi-panel-out').innerHTML = '<div style="text-align:center;padding:20px;color:var(--text-muted)">Memuat...</div>';
-    document.getElementById('pi-panel-card').innerHTML = '<div style="text-align:center;padding:20px;color:var(--text-muted)">Klik tab untuk memuat...</div>';
-    document.getElementById('pi-panel-cost').innerHTML = '<div style="text-align:center;padding:20px;color:var(--text-muted)">Klik tab untuk memuat...</div>';
+    document.getElementById('pi-sku').textContent  = p.sku || '';
+    document.getElementById('pi-cat').textContent  = p.categories?.name || '';
+    {
+      const qty = Number(p.stock_quantity) || 0, unit = p.unit || 'pcs', stt = stockState(p);
+      const lsn = unit === 'pcs' && qty >= 12 ? lusinSingkat(qty) : '';
+      const sumEl = document.getElementById('pi-summary');
+      sumEl.classList.toggle('two', !isSuperAdmin);
+      sumEl.innerHTML = `
+        <div class="pi-sum">
+          <div class="pi-sum-label">Stok sekarang</div>
+          <div class="pi-sum-val ${stt.cls}">${qty.toLocaleString('id-ID')} <small>${escapeHtml(unit)}${lsn ? ' · ' + lsn : ''}</small></div>
+          <div class="pi-sum-sub">${stt.html}<span>min ${p.min_stock}</span></div>
+        </div>
+        <div class="pi-sum">
+          <div class="pi-sum-label">Harga jual</div>
+          <div class="pi-sum-val">${belumAdaHargaJual(p) ? '<span class="noprice-pill">Belum diisi</span>' : formatCurrency(p.price)}</div>
+          <div class="pi-sum-sub">${!belumAdaHargaJual(p) && unit === 'pcs' ? formatCurrency(Math.ceil((p.price * 12) / 100) * 100) + '/lsn' : (p.price_shopee > 0 ? 'Shopee ' + formatCurrency(p.price_shopee) : '&nbsp;')}</div>
+        </div>
+        ${isSuperAdmin ? `<div class="pi-sum">
+          <div class="pi-sum-label">Harga modal</div>
+          <div class="pi-sum-val">${formatCurrency(p.cost)}</div>
+          <div class="pi-sum-sub">${p.price > 0 && p.cost > 0 ? `untung ${Math.round((p.price - p.cost) / p.price * 100)}%` : '&nbsp;'}</div>
+        </div>` : ''}`;
+    }
+    document.getElementById('pi-panel-in').innerHTML  = '<div class="pi-empty">Memuat...</div>';
+    document.getElementById('pi-panel-out').innerHTML = '<div class="pi-empty">Memuat...</div>';
+    document.getElementById('pi-panel-card').innerHTML = '<div class="pi-empty">Memuat...</div>';
+    document.getElementById('pi-panel-cost').innerHTML = '<div class="pi-empty">Memuat...</div>';
     // Harga modal cuma boleh dilihat super_admin — sama seperti kolom Modal di tabel.
     document.getElementById('pi-tab-cost').style.display = isSuperAdmin ? '' : 'none';
     _piTab = 'in';
@@ -2141,7 +2307,7 @@
       return null;
     };
 
-    const movRow = (m, color) => {
+    const movRow = (m) => {
       const sub = m.reference_type === 'invoice_cancel'
         ? `Faktur dibatalkan/diedit${invMap[m.reference_id] ? ' — ' + invMap[m.reference_id] : ''}`
         : m.reference_type === 'invoice_edit'
@@ -2154,23 +2320,23 @@
         const expDate = new Date(batchInfo.expiry);
         const daysLeft = Math.ceil((expDate - today) / 86400000);
         expBadge = daysLeft < 0
-          ? `<span style="background:#fee2e2;color:#991b1b;padding:1px 6px;border-radius:10px;font-size:10px;font-weight:700;margin-left:4px">Expired</span>`
+          ? `<span class="mv-chip exp-bad">Expired</span>`
           : daysLeft <= 30
-            ? `<span style="background:#fef9c3;color:#92400e;padding:1px 6px;border-radius:10px;font-size:10px;font-weight:700;margin-left:4px">⚠️ Exp ${formatDate(batchInfo.expiry)}</span>`
-            : `<span style="color:var(--text-muted);font-size:11px;margin-left:4px">Exp: ${formatDate(batchInfo.expiry)}</span>`;
+            ? `<span class="mv-chip exp-warn">Exp ${formatDate(batchInfo.expiry)}</span>`
+            : `<span>Exp ${formatDate(batchInfo.expiry)}</span>`;
       }
       return `
-      <div style="display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #f1f5f9">
-        <div style="flex-shrink:0;width:6px;height:6px;border-radius:50%;background:${color};margin-top:2px"></div>
-        <div style="flex:1;min-width:0">
-          <div style="font-size:13px;font-weight:600;color:var(--text)">${formatDate(m.created_at)}</div>
-          <div style="font-size:12px;color:var(--text-muted);margin-top:1px;display:flex;align-items:center;flex-wrap:wrap;gap:2px">
-            ${sub ? escapeHtml(sub) : ''}
-            ${batchInfo?.batch ? `<span style="background:#f1f5f9;padding:1px 6px;border-radius:10px;font-size:10px;font-family:monospace">${escapeHtml(batchInfo.batch)}</span>` : ''}
+      <div class="mv-row">
+        <div class="mv-ico in">+</div>
+        <div class="mv-main">
+          <div class="mv-date">${formatDate(m.created_at)}</div>
+          <div class="mv-sub">
+            ${sub ? `<span>${escapeHtml(sub)}</span>` : ''}
+            ${batchInfo?.batch ? `<span class="mv-chip mono">${escapeHtml(batchInfo.batch)}</span>` : ''}
             ${expBadge}
           </div>
         </div>
-        <div style="font-size:13px;font-weight:700;color:${color};flex-shrink:0">+${m.quantity} pcs</div>
+        <div class="mv-qty in">+${m.quantity} pcs</div>
       </div>`;
     };
 
@@ -2179,29 +2345,29 @@
         ? escapeHtml(`${invMap[m.reference_id] || 'Faktur'} — ${m.notes || 'edit faktur'}`)
         : getSubLabel(m, invMap);
       return `
-      <div style="display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #f1f5f9">
-        <div style="flex-shrink:0;width:6px;height:6px;border-radius:50%;background:#ef4444;margin-top:2px"></div>
-        <div style="flex:1;min-width:0">
-          <div style="font-size:13px;font-weight:600;color:var(--text)">${formatDate(m.created_at)}</div>
-          ${sub ? `<div style="font-size:12px;color:var(--text-muted);margin-top:1px">${sub}</div>` : ''}
+      <div class="mv-row">
+        <div class="mv-ico out">−</div>
+        <div class="mv-main">
+          <div class="mv-date">${formatDate(m.created_at)}</div>
+          ${sub ? `<div class="mv-sub">${sub}</div>` : ''}
         </div>
-        <div style="font-size:13px;font-weight:700;color:#ef4444;flex-shrink:0">−${m.quantity} pcs</div>
+        <div class="mv-qty out">−${m.quantity} pcs</div>
       </div>`;
     };
 
-    const emptyState = '<div style="text-align:center;padding:24px;color:var(--text-muted);font-size:13px">Belum ada data</div>';
+    const emptyState = '<div class="pi-empty">Belum ada data</div>';
 
     document.getElementById('pi-panel-in').innerHTML = inList?.length
-      ? `<div style="font-size:12px;color:var(--text-muted);margin-bottom:8px">Total: <strong>${totalMasuk} pcs</strong> dari ${inList.length} transaksi</div>` + inList.map(m => movRow(m,'#16a34a')).join('')
+      ? `<div class="pi-total">Total <b>+${totalMasuk} pcs</b> dari ${inList.length} transaksi${inList.length >= 50 ? ' (50 terakhir)' : ''}</div>` + inList.map(m => movRow(m)).join('')
       : emptyState;
 
     document.getElementById('pi-panel-out').innerHTML = outList?.length
-      ? `<div style="font-size:12px;color:var(--text-muted);margin-bottom:8px">Total: <strong>${totalKeluar} pcs</strong> dari ${outList.length} transaksi</div>` + outList.map(m => movRowOut(m)).join('')
+      ? `<div class="pi-total">Total <b>−${totalKeluar} pcs</b> dari ${outList.length} transaksi${outList.length >= 50 ? ' (50 terakhir)' : ''}</div>` + outList.map(m => movRowOut(m)).join('')
       : emptyState;
   }
 
   async function loadKartuStok() {
-    document.getElementById('pi-panel-card').innerHTML = '<div style="text-align:center;padding:20px;color:var(--text-muted)">Memuat kartu stok...</div>';
+    document.getElementById('pi-panel-card').innerHTML = '<div class="pi-empty">Memuat kartu stok...</div>';
     const id = _piProductId;
 
     // Fetch ALL movements dengan pagination loop
@@ -2341,10 +2507,10 @@
         : m.reference_type === 'invoice_cancel'
         ? ` <span class="text-muted" style="font-size:11px">(stok dikembalikan${sub ? ' — edit/batal' : ', faktur dibatalkan'})</span>`
         : (sub && m.type === 'out' ? ` <span class="text-muted" style="font-size:11px">(potong stok)</span>` : '');
-      const style = sub ? ' style="background:#f8fafc;font-size:11px"' : '';
+      const style = sub ? ' style="background:#FAFAFA;font-size:11.5px"' : '';
       return `<tr${style}>
-        <td style="white-space:nowrap;color:var(--text-muted)${sub ? ';padding-left:18px' : ''}">${sub ? new Date(m.created_at).toLocaleString('id-ID', { day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit' }) : formatDate(m.created_at)}</td>
-        <td>${labelOf(m)}${note}</td>
+        <td class="ks-date" style="white-space:nowrap;color:var(--text-muted)${sub ? ';padding-left:18px' : ''}">${sub ? new Date(m.created_at).toLocaleString('id-ID', { day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit' }) : formatDate(m.created_at)}</td>
+        <td><div class="ks-m-date">${sub ? new Date(m.created_at).toLocaleString('id-ID', { day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit' }) : formatDate(m.created_at)}</div>${labelOf(m)}${note}</td>
         <td class="num">${inQty}</td>
         <td class="num">${outQty}</td>
         <td class="num ${sub ? 'text-muted' : 'saldo'}">${m._saldo}</td>
@@ -2360,9 +2526,9 @@
       const inQty  = r.net < 0 ? `<span class="in-qty">+${-r.net}</span>` : '';
       const outQty = r.net > 0 ? `<span class="out-qty">−${r.net}</span>` : (r.net === 0 ? '<span class="text-muted">0</span>' : '');
       const head = `<tr style="cursor:pointer" onclick="ksToggle('${r.key}')" title="Klik untuk lihat rincian ${r.items.length} catatan stok">
-        <td style="white-space:nowrap;color:var(--text-muted)">${formatDate(r.created_at)}</td>
-        <td>${labelOf(r.items[0])}
-          <span style="background:#fef3c7;color:#92400e;padding:1px 7px;border-radius:10px;font-size:10px;font-weight:700;margin-left:4px;white-space:nowrap">✏️ ${ket}</span>
+        <td class="ks-date" style="white-space:nowrap;color:var(--text-muted)">${formatDate(r.created_at)}</td>
+        <td><div class="ks-m-date">${formatDate(r.created_at)}</div>${labelOf(r.items[0])}
+          <span style="background:var(--wait-soft);color:var(--wait);padding:2px 8px;border-radius:999px;font-size:10.5px;font-weight:600;margin-left:4px;white-space:nowrap">✏️ ${ket}</span>
           <span class="text-muted" style="font-size:11px;white-space:nowrap">${open ? '▾ tutup' : '▸ rincian'}</span>
         </td>
         <td class="num">${inQty}</td>
@@ -2374,17 +2540,17 @@
 
     document.getElementById('pi-panel-card').innerHTML = `
       <div class="ks-filter">
-        <span style="font-size:12px;font-weight:600;color:var(--text-muted)">Dari</span>
+        <span class="ks-lbl">Dari</span>
         <input type="date" id="ks-date-from" value="${dateFrom}" onchange="renderKartuStok()">
-        <span style="font-size:12px;font-weight:600;color:var(--text-muted)">s/d</span>
+        <span class="ks-lbl">s/d</span>
         <input type="date" id="ks-date-to"   value="${dateTo}"   onchange="renderKartuStok()">
-        ${dateFrom||dateTo ? `<button onclick="document.getElementById('ks-date-from').value='';document.getElementById('ks-date-to').value='';renderKartuStok()" style="font-size:11px;padding:4px 8px;border:1px solid var(--border);border-radius:5px;background:none;cursor:pointer;color:var(--text-muted)">✕ Reset</button>` : ''}
-        <span class="ks-summary">${visible.length} baris · +${totalMasuk} masuk · −${totalKeluar} keluar</span>
+        ${dateFrom||dateTo ? `<button class="ks-reset" onclick="document.getElementById('ks-date-from').value='';document.getElementById('ks-date-to').value='';renderKartuStok()">✕ Reset</button>` : ''}
+        <span class="ks-summary"><span class="ks-chip">${visible.length} baris</span><span class="ks-chip in">+${totalMasuk} masuk</span><span class="ks-chip out">−${totalKeluar} keluar</span></span>
       </div>
-      ${!visible.length ? '<div style="text-align:center;padding:24px;color:var(--text-muted);font-size:13px">Tidak ada data pada rentang ini</div>' : `
-      <div style="max-height:360px;overflow-y:auto">
+      ${!visible.length ? '<div class="pi-empty">Tidak ada data pada rentang ini</div>' : `
+      <div class="ks-wrap">
         <table class="kartu-stok-table">
-          <thead><tr><th>Tanggal</th><th>Keterangan</th><th class="num">Masuk</th><th class="num">Keluar</th><th class="num">Saldo</th></tr></thead>
+          <thead><tr><th class="ks-date">Tanggal</th><th>Keterangan</th><th class="num">Masuk</th><th class="num">Keluar</th><th class="num">Saldo</th></tr></thead>
           <tbody>${rows}</tbody>
         </table>
       </div>`}`;
@@ -2879,32 +3045,29 @@
 
 <!-- MODAL: PRODUCT INFO -->
 <div class="modal-overlay" id="modal-product-info">
-  <div class="modal" style="max-width:680px">
+  <div class="modal pi-modal">
     <div class="modal-header">
       <div style="min-width:0">
-        <h3 id="pi-name" style="margin:0;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></h3>
-        <div style="display:flex;gap:10px;margin-top:3px">
-          <span id="pi-sku" style="font-size:12px;color:var(--text-muted)"></span>
-          <span id="pi-stock" style="font-size:12px;font-weight:600;color:var(--primary)"></span>
-        </div>
+        <h3 id="pi-name" class="pi-title"></h3>
+        <div class="pi-meta"><span id="pi-sku" class="pt-sku"></span><span id="pi-cat"></span></div>
       </div>
       <button class="modal-close" onclick="closeModal('modal-product-info')">×</button>
     </div>
     <div class="modal-body" style="padding-top:0">
-      <!-- Tabs -->
-      <div style="display:flex;gap:0;border-bottom:2px solid var(--border);margin-bottom:12px">
-        <button id="pi-tab-in"   onclick="piSwitchTab('in')"   class="active" style="flex:1;padding:10px;border:none;background:none;font-size:13px;font-weight:600;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-2px;color:var(--text-muted);transition:all .15s">📦 Masuk</button>
-        <button id="pi-tab-out"  onclick="piSwitchTab('out')"  style="flex:1;padding:10px;border:none;background:none;font-size:13px;font-weight:600;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-2px;color:var(--text-muted);transition:all .15s">📤 Keluar</button>
-        <button id="pi-tab-card" onclick="piSwitchTab('card')" style="flex:1;padding:10px;border:none;background:none;font-size:13px;font-weight:600;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-2px;color:var(--text-muted);transition:all .15s">📋 Kartu Stok</button>
-        <button id="pi-tab-cost" onclick="piSwitchTab('cost')" style="flex:1;padding:10px;border:none;background:none;font-size:13px;font-weight:600;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-2px;color:var(--text-muted);transition:all .15s;display:none">💰 Harga Modal</button>
+      <div class="pi-summary" id="pi-summary"></div>
+      <div class="seg-tabs pi-tabs">
+        <button id="pi-tab-in"   onclick="piSwitchTab('in')" class="active">Masuk</button>
+        <button id="pi-tab-out"  onclick="piSwitchTab('out')">Keluar</button>
+        <button id="pi-tab-card" onclick="piSwitchTab('card')">Kartu Stok</button>
+        <button id="pi-tab-cost" onclick="piSwitchTab('cost')" style="display:none"><span><span class="pi-lg">Harga </span>Modal</span></button>
       </div>
-      <div id="pi-panel-in"   style="max-height:400px;overflow-y:auto"></div>
-      <div id="pi-panel-out"  style="max-height:400px;overflow-y:auto;display:none"></div>
+      <div id="pi-panel-in"   class="pi-panel"></div>
+      <div id="pi-panel-out"  class="pi-panel" style="display:none"></div>
       <div id="pi-panel-card" style="display:none"></div>
-      <div id="pi-panel-cost" style="max-height:400px;overflow-y:auto;display:none"></div>
+      <div id="pi-panel-cost" class="pi-panel" style="display:none"></div>
     </div>
     <div class="modal-footer">
-      <button class="btn btn-ghost" onclick="closeModal('modal-product-info')">Tutup</button>
+      <button class="btn btn-ghost pi-tutup" onclick="closeModal('modal-product-info')">Tutup</button>
     </div>
   </div>
 </div>
