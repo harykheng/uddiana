@@ -684,11 +684,7 @@
     <div class="modal-title">➕ Tambah Customer Baru</div>
     <div style="padding:0 16px 16px">
       <div class="form-group">
-        <label>Nama Customer <span style="color:#dc2626">*</span></label>
-        <input type="text" id="nc-name" placeholder="Nama lengkap customer...">
-      </div>
-      <div class="form-group">
-        <label>Nama Toko <span style="color:#94a3b8;font-weight:400">(opsional)</span></label>
+        <label>Nama Toko <span style="color:#dc2626">*</span></label>
         <input type="text" id="nc-store" placeholder="Nama toko / outlet...">
       </div>
       <div class="form-group">
@@ -698,6 +694,10 @@
       <div class="form-group">
         <label>Alamat <span style="color:#94a3b8;font-weight:400">(opsional)</span></label>
         <textarea id="nc-address" rows="2" placeholder="Alamat lengkap..."></textarea>
+      </div>
+      <div class="form-group">
+        <label>Catatan <span style="color:#94a3b8;font-weight:400">(opsional)</span></label>
+        <textarea id="nc-notes" rows="2" placeholder="Mis. nama pemilik, patokan lokasi..."></textarea>
       </div>
       <div style="display:flex;gap:8px;margin-top:4px">
         <button class="btn btn-ghost" style="flex:1" onclick="closeNewCustomerModal()">Batal</button>
@@ -1093,19 +1093,19 @@
       },
       options: customers.map(c => ({
         value: c.id,
-        text: c.name + (c.store_name ? ' — ' + c.store_name : '')
+        text: namaCustomerToko(c.name, c.store_name, ' — ')
       }))
     });
   }
 
   function openNewCustomerModal(input, callback) {
     newCustomerCallback = callback;
-    document.getElementById('nc-name').value = input.trim();
-    document.getElementById('nc-store').value = '';
+    document.getElementById('nc-store').value = input.trim();
     document.getElementById('nc-phone').value = '';
     document.getElementById('nc-address').value = '';
+    document.getElementById('nc-notes').value = '';
     document.getElementById('modal-new-customer').classList.add('open');
-    setTimeout(() => document.getElementById('nc-name').focus(), 150);
+    setTimeout(() => document.getElementById('nc-store').focus(), 150);
   }
 
   function closeNewCustomerModal() {
@@ -1118,18 +1118,21 @@
   }
 
   async function confirmNewCustomer() {
-    const name    = document.getElementById('nc-name').value.trim();
+    // Form cuma minta nama toko; kolom name (wajib di tabel) diisi sama dengan nama toko.
+    // Nama pemilik kalau perlu ditulis di catatan.
     const store   = document.getElementById('nc-store').value.trim();
+    const name    = store;
     const phone   = document.getElementById('nc-phone').value.trim();
     const address = document.getElementById('nc-address').value.trim();
-    if (!name) { showToast('Nama customer wajib diisi', 'error'); return; }
+    const notes   = document.getElementById('nc-notes').value.trim();
+    if (!store) { showToast('Nama toko wajib diisi', 'error'); return; }
 
     const btn = document.getElementById('btn-save-customer');
     btn.disabled = true; btn.textContent = 'Menyimpan...';
 
     const { data, error } = await supabase
       .from('customers')
-      .insert({ name, store_name: store || null, phone: phone || null, address: address || null })
+      .insert({ name, store_name: store, phone: phone || null, address: address || null, notes: notes || null })
       .select('id,name,store_name,phone,address')
       .single();
 
@@ -1139,7 +1142,7 @@
 
     customers.push(data);
     await autoScheduleNewStore(data.id);
-    const label = data.name + (data.store_name ? ' — ' + data.store_name : '');
+    const label = namaCustomerToko(data.name, data.store_name, ' — ');
     const cb = newCustomerCallback;
     newCustomerCallback = null;   // supaya closeNewCustomerModal() tidak memanggilnya lagi
     if (cb) cb({ value: data.id, text: label });
@@ -1508,8 +1511,8 @@
         : (c.address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.address)}` : '');
       return `
       <div style="border-bottom:1px solid #f1f5f9;padding:12px 14px;">
-        <div style="font-weight:600;font-size:14px;">${escapeHtml(c.name)}</div>
-        ${c.store_name ? `<div style="font-size:12px;color:#64748b;margin-top:2px;">🏪 ${escapeHtml(c.store_name)}</div>` : ''}
+        <div style="font-weight:600;font-size:14px;">🏪 ${escapeHtml(c.store_name || c.name)}</div>
+        ${namaPemilikLain(c) ? `<div style="font-size:12px;color:#64748b;margin-top:2px;">${escapeHtml(namaPemilikLain(c))}</div>` : ''}
         ${c.phone ? `<div style="font-size:12.5px;margin-top:6px;"><a href="tel:${escapeHtml(c.phone)}" style="color:var(--primary);text-decoration:none;">📞 ${escapeHtml(c.phone)}</a></div>` : ''}
         ${c.address ? `<div style="font-size:12.5px;margin-top:4px;color:#334155;line-height:1.5;">📍 ${escapeHtml(c.address)}</div>` : ''}
         ${mapsUrl ? `<div style="font-size:12.5px;margin-top:4px;"><a href="${mapsUrl}" target="_blank" rel="noopener" style="color:var(--primary);font-weight:600;text-decoration:none;">🗺️ Buka Maps</a>${hasCoord ? ' <span style="color:#16a34a;font-size:11px;font-weight:600;">titik GPS</span>' : ' <span style="color:#94a3b8;font-size:11px;">cari dari alamat</span>'}</div>` : ''}
@@ -2113,7 +2116,7 @@ function recalcTotal() {
       dropdownParent: 'body',
       options: customers.map(c => ({
         value: c.id,
-        text: c.name + (c.store_name ? ' — ' + c.store_name : '')
+        text: namaCustomerToko(c.name, c.store_name, ' — ')
       })),
       onChange: function(value) {
         applyNewStoreTermRule('edit-term', 'edit-term-newstore', value, editingInvoiceId);
@@ -2547,7 +2550,7 @@ function recalcTotal() {
           <div class="tv-item-top">
             <div style="min-width:0">
               <div class="tv-name">${i + 1}. ${escapeHtml(c.store_name || c.name)}${s.needs_review ? ' <span class="badge badge-warning">🆕 baru</span>' : ''}</div>
-              <div class="tv-sub">${c.store_name ? escapeHtml(c.name) + ' · ' : ''}${escapeHtml(c.address || 'alamat belum diisi')}</div>
+              <div class="tv-sub">${namaPemilikLain(c) ? escapeHtml(namaPemilikLain(c)) + ' · ' : ''}${escapeHtml(c.address || 'alamat belum diisi')}</div>
             </div>
             ${doneBadge}
           </div>
@@ -2629,7 +2632,7 @@ function recalcTotal() {
       dropdownParent: 'body',
       options: customers.map(c => ({
         value: c.id,
-        text: c.name + (c.store_name ? ' — ' + c.store_name : '')
+        text: namaCustomerToko(c.name, c.store_name, ' — ')
       })),
       // Toko baru bisa didaftarkan langsung dari sini (sama dengan form faktur),
       // jadi sales tidak perlu bolak-balik ke tab Buat Faktur dulu

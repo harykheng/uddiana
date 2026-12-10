@@ -87,8 +87,7 @@
             <thead>
               <tr>
                 <th>#</th>
-                <th class="sortable" id="th-name" onclick="setSort('name')">Nama <span class="sort-icon"></span></th>
-                <th>Nama Toko</th>
+                <th class="sortable" id="th-name" onclick="setSort('name')">Nama Toko <span class="sort-icon"></span></th>
                 <th>Telepon</th>
                 <th>Lokasi</th>
                 <th class="sortable text-right" id="th-count" onclick="setSort('count')">Total Transaksi <span class="sort-icon"></span></th>
@@ -98,7 +97,7 @@
               </tr>
             </thead>
             <tbody id="customers-table">
-              <tr><td colspan="9" class="text-center text-muted" style="padding:40px">Memuat data...</td></tr>
+              <tr><td colspan="8" class="text-center text-muted" style="padding:40px">Memuat data...</td></tr>
             </tbody>
           </table>
         </div>
@@ -160,15 +159,9 @@
     </div>
     <div class="modal-body">
       <input type="hidden" id="customer-id">
-      <div class="form-row">
-        <div class="form-group">
-          <label>Nama Customer *</label>
-          <input type="text" id="customer-name" placeholder="Nama lengkap">
-        </div>
-        <div class="form-group">
-          <label>Nama Toko</label>
-          <input type="text" id="customer-store" placeholder="Nama toko / usaha">
-        </div>
+      <div class="form-group">
+        <label>Nama Toko *</label>
+        <input type="text" id="customer-store" placeholder="Nama toko / usaha">
       </div>
       <div class="form-group">
         <label>Nomor Telepon</label>
@@ -185,7 +178,7 @@
       </div>
       <div class="form-group mb-0">
         <label>Catatan</label>
-        <textarea id="customer-notes" placeholder="Catatan tambahan (opsional)" style="min-height:60px"></textarea>
+        <textarea id="customer-notes" placeholder="Mis. nama pemilik, patokan lokasi (opsional)" style="min-height:60px"></textarea>
       </div>
     </div>
     <div class="modal-footer">
@@ -260,8 +253,8 @@
       filtered = filtered.slice().sort((a, b) => {
         let va, vb;
         if (sortBy === 'name') {
-          va = (a.name || '').toLowerCase();
-          vb = (b.name || '').toLowerCase();
+          va = (a.store_name || a.name || '').toLowerCase();
+          vb = (b.store_name || b.name || '').toLowerCase();
         } else {
           va = (invoiceStats[a.id] || { count: 0, total: 0 })[sortBy];
           vb = (invoiceStats[b.id] || { count: 0, total: 0 })[sortBy];
@@ -276,7 +269,7 @@
     const tbody = document.getElementById('customers-table');
 
     if (!filtered.length) {
-      tbody.innerHTML = `<tr><td colspan="9"><div class="empty-state"><div class="empty-icon">👥</div><h4>Belum ada customer</h4><p>Tambah customer baru</p></div></td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="8"><div class="empty-state"><div class="empty-icon">👥</div><h4>Belum ada customer</h4><p>Tambah customer baru</p></div></td></tr>`;
       return;
     }
 
@@ -288,10 +281,10 @@
       return `<tr>
         <td class="text-muted">${i + 1}</td>
         <td>
-          <strong>${escapeHtml(c.name)}</strong>
+          <strong>${escapeHtml(c.store_name || c.name)}</strong>
+          ${namaPemilikLain(c) ? `<br><small>${escapeHtml(namaPemilikLain(c))}</small>` : ''}
           ${c.notes ? `<br><small class="text-muted">${escapeHtml(c.notes.substring(0,40))}</small>` : ''}
         </td>
-        <td>${c.store_name ? `<span class="badge badge-info">${escapeHtml(c.store_name)}</span>` : '—'}</td>
         <td>${c.phone ? escapeHtml(c.phone) : '—'}</td>
         <td>${locationCell(c)}</td>
         <td class="text-right text-muted">${st.count > 0 ? st.count + ' faktur' : '—'}</td>
@@ -456,7 +449,6 @@
 
   function openAddCustomer() {
     document.getElementById('customer-id').value = '';
-    document.getElementById('customer-name').value = '';
     document.getElementById('customer-store').value = '';
     document.getElementById('customer-phone').value = '';
     document.getElementById('customer-address').value = '';
@@ -471,8 +463,9 @@
     const c = allCustomers.find(x => x.id === id);
     if (!c) return;
     document.getElementById('customer-id').value = c.id;
-    document.getElementById('customer-name').value = c.name;
-    document.getElementById('customer-store').value = c.store_name || '';
+    // Form tidak punya kolom nama customer lagi. Customer lama tanpa nama toko →
+    // nama customernya dipakai jadi nama toko.
+    document.getElementById('customer-store').value = c.store_name || c.name || '';
     document.getElementById('customer-phone').value = c.phone || '';
     document.getElementById('customer-address').value = c.address || '';
     const hasCoord = c.latitude != null && c.longitude != null;
@@ -483,7 +476,14 @@
             : '📍 Terisi otomatis dari absen kunjungan' + (c.location_updated_at ? ' (' + formatDate(c.location_updated_at) + ')' : '') + '. Kalau diubah di sini, titiknya jadi terkunci.'}
          <a href="https://www.google.com/maps?q=${c.latitude},${c.longitude}" target="_blank" rel="noopener">Buka Maps</a>`
       : 'Belum ada titik GPS. Akan terisi otomatis saat sales absen kunjungan, atau isi manual dengan copy koordinat dari Google Maps.';
-    document.getElementById('customer-notes').value = c.notes || '';
+    // Nama customer lama yang berisi info lain (mis. nama pemilik) dipindah ke catatan
+    // supaya tidak hilang saat disimpan — kelihatan di form, admin bisa hapus kalau tidak perlu.
+    const pemilik = namaPemilikLain(c);
+    const notes = c.notes || '';
+    document.getElementById('customer-notes').value =
+      pemilik && !notes.toLowerCase().includes(pemilik.toLowerCase())
+        ? `Pemilik: ${pemilik}` + (notes ? '\n' + notes : '')
+        : notes;
     document.getElementById('modal-customer-title').textContent = 'Edit Customer';
     openModal('modal-customer');
   }
@@ -491,15 +491,16 @@
   async function saveCustomer() {
     const btn = document.getElementById('btn-save-customer');
     const id = document.getElementById('customer-id').value;
-    const name = document.getElementById('customer-name').value.trim();
-    if (!name) { showToast('Nama customer wajib diisi', 'error'); return; }
+    // Kolom name (wajib di tabel) diisi sama dengan nama toko — form cuma minta nama toko
+    const store = document.getElementById('customer-store').value.trim();
+    if (!store) { showToast('Nama toko wajib diisi', 'error'); return; }
 
     const coord = parseCoordInput(document.getElementById('customer-coord').value);
     if (coord === false) { showToast('Format titik lokasi salah. Contoh: -6.914744, 107.609810', 'error'); return; }
 
     const payload = {
-      name,
-      store_name: document.getElementById('customer-store').value.trim() || null,
+      name: store,
+      store_name: store,
       phone: document.getElementById('customer-phone').value.trim() || null,
       address: document.getElementById('customer-address').value.trim() || null,
       notes: document.getElementById('customer-notes').value.trim() || null,

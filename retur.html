@@ -505,7 +505,7 @@ create table if not exists return_items (
     (data || []).forEach(c => {
       const opt = document.createElement('option');
       opt.value = c.id;
-      opt.textContent = c.store_name ? `${c.name} (${c.store_name})` : c.name;
+      opt.textContent = namaCustomerToko(c.name, c.store_name, ' — ');
       sel.appendChild(opt);
     });
 

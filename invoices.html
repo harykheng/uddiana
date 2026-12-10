@@ -196,7 +196,6 @@
             <thead>
               <tr>
                 <th>No. Faktur</th>
-                <th>Pelanggan</th>
                 <th>Toko</th>
                 <th>Tanggal</th>
                 <th>Termin</th>
@@ -206,7 +205,7 @@
               </tr>
             </thead>
             <tbody id="invoices-table">
-              <tr><td colspan="8" class="text-center text-muted" style="padding:40px">Memuat data...</td></tr>
+              <tr><td colspan="7" class="text-center text-muted" style="padding:40px">Memuat data...</td></tr>
             </tbody>
           </table>
         </div>
@@ -662,7 +661,7 @@
     customers = data || [];
     if (customerTS) { customerTS.destroy(); customerTS = null; }
     const opts = customers.map(c =>
-      `<option value="${c.id}">${escapeHtml(c.name)}${c.store_name ? ` — ${escapeHtml(c.store_name)}` : ''}</option>`
+      `<option value="${c.id}">${escapeHtml(namaCustomerToko(c.name, c.store_name, ' — '))}</option>`
     ).join('');
     document.getElementById('inv-customer-select').innerHTML =
       '<option value="">— Ketik / pilih customer —</option>' + opts;
@@ -684,7 +683,7 @@
   function customerOptionData(c) {
     return {
       value: c.id,
-      text: c.name + (c.store_name ? ' — ' + c.store_name : ''),
+      text: namaCustomerToko(c.name, c.store_name, ' — '),
       extra: [c.address, c.phone].filter(Boolean).join(' · '),
     };
   }
@@ -966,7 +965,7 @@
     const tbody = document.getElementById('invoices-table');
     tbody.style.opacity = '';
     if (!allInvoices.length) {
-      tbody.innerHTML = `<tr><td colspan="8"><div class="empty-state"><div class="empty-icon">🧾</div><h4>Tidak ada faktur</h4></div></td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="7"><div class="empty-state"><div class="empty-icon">🧾</div><h4>Tidak ada faktur</h4></div></td></tr>`;
       document.getElementById('inv-pagination').innerHTML = '';
       return;
     }
@@ -1041,8 +1040,7 @@
               : inv.status !== 'cancelled' ? `<span style="font-size:11px;font-weight:700;color:#c2410c;background:#ffedd5;border:1px solid #fdba74;border-radius:4px;padding:1px 6px;white-space:nowrap">⚠️ Belum dicetak</span>` : ''}
           </div>` : ''}
         </td>
-        <td>${escapeHtml(inv.customer_name)}</td>
-        <td>${inv.store_name ? `<span class="badge badge-info">${escapeHtml(inv.store_name)}</span>` : '—'}</td>
+        <td><strong>${escapeHtml(namaTokoFaktur(inv.store_name, inv.customer_name)) || '—'}</strong></td>
         <td>${formatDate(inv.invoice_date)}</td>
         <td><span class="badge badge-gray" style="white-space:nowrap">${termin}</span></td>
         <td class="text-right font-bold">

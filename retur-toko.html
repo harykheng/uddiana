@@ -322,7 +322,7 @@
     customerTS = new TomSelect('#customer-select', {
       options: customers.map(c => ({
         value: c.id,
-        text: c.store_name ? `${c.name} (${c.store_name})` : c.name,
+        text: namaCustomerToko(c.name, c.store_name, ' — '),
         address: c.address || '',
       })),
       searchField: ['text', 'address'],
@@ -389,7 +389,7 @@
   }
 
   function customerLabel(c) {
-    return c.store_name ? `${c.name} (${c.store_name})` : c.name;
+    return namaCustomerToko(c.name, c.store_name, ' — ');
   }
 
   // Faktur toko ini + sisa yang masih bisa diretur per faktur per barang.

@@ -312,6 +312,7 @@ git push -u origin feat/nama-fitur
 
 ### invoices.html
 - **Daftar faktur dipaginasi di database** (25/halaman lewat `.range()` + `count: 'exact'`), bukan ambil semua lalu dipotong di browser — dulu juga diam-diam terpotong di 1000 faktur (batas PostgREST). `allInvoices` = baris halaman aktif saja. Pencarian (no. faktur / pelanggan / toko / nama barang) mengambil kolom ringan semua hasil (`searchInvoiceRows()`), isi lengkap tetap per halaman. Total nilai + dropdown filter sales dihitung dari query 3 kolom (`loadInvoiceSummary()`) yang jalan di belakang, tidak menahan tabel. Semua query daftar lewat `applyInvoiceFilters()` supaya halaman, jumlah, dan total konsisten
+- Daftar faktur: kolom **Toko** saja (kolom Pelanggan dihapus), isinya sama dengan baris pembeli di print (`namaTokoFaktur()`)
 - Price mode: Regular / Shopee / Custom
 - **Diskon per item**: toggle `%` (persentase) atau `Rp` (nominal, **per pcs** — otomatis dikali qty) per baris item
   - `item_discount`: nilai diskon tier pertama (angka % atau Rp per pcs)
@@ -362,6 +363,8 @@ git push -u origin feat/nama-fitur
 - Diskon % desimal ditampilkan lewat `formatPersen()` (tabel & modal edit) — sebelumnya `1.25` di modal edit terbaca 125%
 
 ### customers.html
+- **Form customer tidak punya kolom Nama Customer lagi** (sales sering bingung / isi sama dengan nama toko / cuma "TOKO"). Cuma **Nama Toko *** + catatan; kolom `customers.name` (NOT NULL) diisi **sama dengan nama toko** saat simpan. Berlaku di form Tambah/Edit `customers.html`, modal customer baru `sales.html`, dan modal tambah toko `jadwal-kunjungan.html`. Nama pemilik ditulis di Catatan (`customers.notes`). Edit customer lama yang nama customernya berisi info lain (`namaPemilikLain()` di `utils.js`, mis. `Bu Ani` di `Toko Sejahtera`) → otomatis diisikan `Pemilik: Bu Ani` di kotak Catatan supaya tidak hilang saat disimpan. Customer lama tanpa nama toko → nama customernya diisikan ke Nama Toko
+- Daftar customer: 1 kolom **Nama Toko** (sort ikut nama toko), nama pemilik lama (`namaPemilikLain()`) + catatan kecil di bawahnya. Dropdown pilih customer di semua halaman pakai `namaCustomerToko(name, store_name, ' — ')` supaya customer baru (name = toko) tidak tampil `Toko X — Toko X`
 - Kolom **Lokasi**: link Buka Maps per customer — pakai koordinat GPS kalau ada (label `📍 dari absen` / `📌 manual`), fallback pencarian teks alamat kalau belum ada
 - Field **Titik Lokasi (GPS)** di modal edit: paste `lat, lng` dari Google Maps. Diisi tangan = `location_source = 'manual'` (dikunci, absen sales tidak menimpanya); dikosongkan = koordinat dihapus dan boleh diisi absen lagi. Koordinat cuma ikut tersimpan kalau memang diubah, jadi edit nama/telepon tidak diam-diam mengunci titik hasil absen
 - Export XLS termasuk kolom Latitude & Longitude

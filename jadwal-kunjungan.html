@@ -335,20 +335,20 @@
     </div>
     <div class="modal-body">
       <div class="form-group">
-        <label>Nama Toko</label>
+        <label>Nama Toko *</label>
         <input type="text" id="nc-store" placeholder="Nama toko / usaha">
-      </div>
-      <div class="form-group">
-        <label>Nama Pemilik / Customer *</label>
-        <input type="text" id="nc-name" placeholder="Nama lengkap">
       </div>
       <div class="form-group">
         <label>Nomor HP</label>
         <input type="tel" id="nc-phone" placeholder="08xx-xxxx-xxxx">
       </div>
-      <div class="form-group mb-0">
+      <div class="form-group">
         <label>Alamat</label>
         <textarea id="nc-address" placeholder="Alamat lengkap" style="min-height:70px"></textarea>
+      </div>
+      <div class="form-group mb-0">
+        <label>Catatan</label>
+        <textarea id="nc-notes" placeholder="Mis. nama pemilik, patokan lokasi (opsional)" style="min-height:60px"></textarea>
       </div>
     </div>
     <div class="modal-footer">
@@ -612,7 +612,7 @@
           <div class="st-no">${i + 1}</div>
           <div class="st-main">
             <div class="st-name">${escapeHtml(tokoName(c))} ${s.needs_review ? '<span class="chip-new">🆕 dari sales</span>' : ''}</div>
-            <div class="st-sub">${c.store_name ? escapeHtml(c.name) : ''}${c.phone ? (c.store_name ? ' · ' : '') + escapeHtml(c.phone) : ''}</div>
+            <div class="st-sub">${escapeHtml(namaPemilikLain(c))}${c.phone ? (namaPemilikLain(c) ? ' · ' : '') + escapeHtml(c.phone) : ''}</div>
             <div class="st-sub">📍 ${escapeHtml(c.address || 'alamat belum diisi')}</div>
             ${info}
             ${status}
@@ -780,7 +780,7 @@
         <input type="checkbox" ${disabled ? 'checked disabled' : (checked ? 'checked' : '')} onchange="togglePick('${c.id}', this)">
         <div class="pk-main">
           <div class="pk-name">${escapeHtml(tokoName(c))}${disabled ? ' <span class="text-muted" style="font-weight:500;font-size:12.5px">— sudah ada</span>' : ''}</div>
-          <div class="pk-sub">${c.store_name ? escapeHtml(c.name) + ' · ' : ''}${escapeHtml(c.address || 'alamat belum diisi')}</div>
+          <div class="pk-sub">${namaPemilikLain(c) ? escapeHtml(namaPemilikLain(c)) + ' · ' : ''}${escapeHtml(c.address || 'alamat belum diisi')}</div>
           <div class="pk-info">${scheduleHint(c.id)}</div>
         </div>
         <span class="pk-ord">${checked ? order.indexOf(c.id) + 1 : ''}</span>
@@ -838,7 +838,7 @@
 
   // ── CUSTOMER BARU DARI MODAL ─────────────────────────────
   function openNewCustomer() {
-    ['nc-name', 'nc-store', 'nc-phone', 'nc-address'].forEach(id => { document.getElementById(id).value = ''; });
+    ['nc-store', 'nc-phone', 'nc-address', 'nc-notes'].forEach(id => { document.getElementById(id).value = ''; });
     document.getElementById('nc-store').value = document.getElementById('picker-search').value.trim();
     openModal('modal-new-customer');
     setTimeout(() => document.getElementById('nc-store').focus(), 100);
@@ -846,16 +846,18 @@
 
   async function saveNewCustomer() {
     const store = document.getElementById('nc-store').value.trim();
-    // Nama customer wajib di tabel; kalau cuma nama toko yang diisi, pakai itu
-    const name = document.getElementById('nc-name').value.trim() || store;
-    if (!name) { showToast('Isi nama toko atau nama pemilik', 'error'); return; }
+    // Form cuma minta nama toko; kolom name (wajib di tabel) diisi sama dengan nama toko.
+    // Nama pemilik kalau perlu ditulis di catatan.
+    const name = store;
+    if (!store) { showToast('Nama toko wajib diisi', 'error'); return; }
     const btn = document.getElementById('btn-nc-save');
     setLoading(btn, true);
     const { data, error } = await supabase.from('customers').insert({
       name,
-      store_name: store || null,
+      store_name: store,
       phone: document.getElementById('nc-phone').value.trim() || null,
       address: document.getElementById('nc-address').value.trim() || null,
+      notes: document.getElementById('nc-notes').value.trim() || null,
     }).select('id,name,store_name,phone,address,created_at').single();
     setLoading(btn, false);
     if (error) { showToast('Gagal menambah toko: ' + error.message, 'error'); return; }
@@ -1006,7 +1008,7 @@
       const c = customerById[s.customer_id];
       return `<div class="rv-item">
         <div class="pk-name">${escapeHtml(tokoName(c))}</div>
-        <div class="pk-sub">${c.store_name ? escapeHtml(c.name) + ' · ' : ''}${escapeHtml(c.phone || '')}${c.phone ? ' · ' : ''}${escapeHtml(c.address || 'alamat belum diisi')}</div>
+        <div class="pk-sub">${namaPemilikLain(c) ? escapeHtml(namaPemilikLain(c)) + ' · ' : ''}${escapeHtml(c.phone || '')}${c.phone ? ' · ' : ''}${escapeHtml(c.address || 'alamat belum diisi')}</div>
         <div class="pk-info">Didaftarkan ${escapeHtml(salesName(s.added_by_id || s.sales_id))} · masuk jadwal ${formatTanggalPendek(s.visit_date)}</div>
         <div class="st-actions">
           <button style="color:var(--success);border-color:#86efac" onclick="approveReview('${s.id}')">✓ Oke</button>
@@ -1080,7 +1082,7 @@
           const ket = f && f.overdueSum > 0 ? `Tagihan ${formatCurrency(f.overdueSum)}` : '';
           return `<tr>
             <td>${i + 1}</td>
-            <td><b>${escapeHtml(tokoName(c))}</b>${c.store_name ? `<br>${escapeHtml(c.name)}` : ''}</td>
+            <td><b>${escapeHtml(tokoName(c))}</b>${namaPemilikLain(c) ? `<br>${escapeHtml(namaPemilikLain(c))}` : ''}</td>
             <td>${escapeHtml(c.address || '')}</td>
             <td>${escapeHtml(c.phone || '')}</td>
             <td>${ket}</td>

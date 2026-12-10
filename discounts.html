@@ -450,7 +450,7 @@
     const { data } = await fetchAll(() => supabase.from('customers').select('id,name,store_name').order('name'));
     allCustomers = data || [];
     const selCust = document.getElementById('rule-customer');
-    selCust.innerHTML = allCustomers.map(c => `<option value="${c.id}">${escapeHtml(c.name)}${c.store_name ? ' — ' + escapeHtml(c.store_name) : ''}</option>`).join('');
+    selCust.innerHTML = allCustomers.map(c => `<option value="${c.id}">${escapeHtml(namaCustomerToko(c.name, c.store_name, ' — '))}</option>`).join('');
     if (customerSelect) { try { customerSelect.destroy(); } catch(e){} }
     customerSelect = new TomSelect(selCust, {
       plugins: ['remove_button'],
@@ -459,7 +459,7 @@
       dropdownParent: 'body',
     });
 
-    const custLabel = c => `${escapeHtml(c.name)}${c.store_name ? ' — ' + escapeHtml(c.store_name) : ''}`;
+    const custLabel = c => escapeHtml(namaCustomerToko(c.name, c.store_name, ' — '));
     document.getElementById('filter-customer').innerHTML = '<option value="">Semua Customer</option>' +
       allCustomers.map(c => `<option value="${c.id}">${custLabel(c)}</option>`).join('');
 

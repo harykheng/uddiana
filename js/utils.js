@@ -172,6 +172,15 @@ function namaTokoFaktur(storeName, customerName) {
   return toko + ' ' + nama;
 }
 
+// Nama customer lama yang memang berisi info lain dari nama toko (mis. nama pemilik
+// "Bu Ani" di toko "Toko Sejahtera"). Customer baru disimpan name = store_name,
+// jadi ini kosong untuk mereka. Dipakai sebagai baris kecil di bawah nama toko.
+function namaPemilikLain(c) {
+  const n = (c?.name || '').trim(), s = (c?.store_name || '').trim();
+  if (!n || !s) return '';
+  return namaCustomerToko(n, s) === s ? '' : n;
+}
+
 function stockBadge(qty, min) {
   if (qty <= 0) return `<span class="badge badge-danger">Habis</span>`;
   if (qty <= min) return `<span class="badge badge-warning">Menipis</span>`;
