@@ -131,6 +131,9 @@ body.ui-v2 .filter-bar {
   background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
   padding: 12px; margin-bottom: 18px;
 }
+/* semua kontrol di bar filter sama tinggi (input, dropdown, tombol) */
+body.ui-v2 .filter-bar input[type="text"], body.ui-v2 .filter-bar select { height: 42px; }
+body.ui-v2 .filter-bar .btn { height: 42px; padding: 0 16px; font-size: 13px; }
 
 /* ---------- BADGE ---------- */
 body.ui-v2 .badge-info    { background: var(--brand-soft); color: var(--brand); }
