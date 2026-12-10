@@ -1,6 +1,6 @@
 /* ============================================================
    TEMA V2 — HITAM + MERAH MARUN (warna logo DIANA)
-   Masih tahap PREVIEW, baru dipakai index.html (Dashboard).
+   Isi halaman (kartu, tabel, dll) — baru dipakai index.html (Dashboard).
    Semua aturan di-scope ke body.ui-v2, jadi halaman lain yang
    belum memuat file ini / belum ber-class ui-v2 tidak berubah.
    Migrasi halaman lain: tambah <link href="css/theme-v2.css">
@@ -38,61 +38,8 @@ body.ui-v2 {
   background: var(--bg);
 }
 
-/* ---------- SIDEBAR ---------- */
-body.ui-v2 .sidebar { width: 248px; background: var(--ink); }
-body.ui-v2 .main { margin-left: 248px; }
-
-body.ui-v2 .sidebar-logo {
-  display: flex; align-items: center; gap: 12px;
-  padding: 22px 22px 20px;
-  border-bottom: 1px solid rgba(255,255,255,.06);
-}
-body.ui-v2 .sidebar-logo .logo-icon {
-  width: 40px; height: 40px; margin: 0;
-  background: #fff; border-radius: 11px; padding: 6px;
-}
-body.ui-v2 .sidebar-logo .logo-icon img { width: 100%; height: 100%; object-fit: contain; display: block; }
-body.ui-v2 .sidebar-logo h2 { font-size: 15px; letter-spacing: .02em; color: #fff; }
-body.ui-v2 .sidebar-logo span { font-size: 11px; color: #8B8B92; }
-
-body.ui-v2 .nav-label {
-  padding: 16px 24px 6px;
-  color: #6B6B72;
-  font-size: 10.5px;
-  letter-spacing: .1em;
-}
-body.ui-v2 .nav-item {
-  position: relative;
-  margin: 1px 12px;
-  padding: 9px 12px;
-  border-radius: 10px;
-  color: #B4B4BB;
-  font-size: 13.5px;
-}
-/* emoji ikon dibuat monokrom supaya menyatu dengan sidebar gelap */
-body.ui-v2 .nav-item .nav-icon { filter: grayscale(1); opacity: .75; font-size: 15px; }
-body.ui-v2 .nav-item:hover { background: rgba(255,255,255,.05); color: #fff; }
-body.ui-v2 .nav-item.active {
-  background: rgba(157,21,44,.18);
-  color: #fff;
-  font-weight: 600;
-}
-body.ui-v2 .nav-item.active::before {
-  content: ''; position: absolute; left: -12px; top: 8px; bottom: 8px;
-  width: 4px; border-radius: 0 4px 4px 0; background: var(--brand);
-}
-body.ui-v2 .nav-item.active .nav-icon { filter: none; opacity: 1; }
-body.ui-v2 .sidebar-footer { border-top: 1px solid rgba(255,255,255,.06); }
-
-/* ---------- TOPBAR ---------- */
-body.ui-v2 .topbar {
-  height: 76px; padding: 0 32px;
-  background: var(--surface);
-  border-bottom: 1px solid var(--border);
-}
-body.ui-v2 #sidebar-hamburger { border-color: var(--border); }
-body.ui-v2 .btn-icon { width: 42px; height: 42px; border-radius: 12px; }
-body.ui-v2 .btn-icon:hover { border-color: var(--ink); color: var(--ink); }
+/* Sidebar & topbar sudah pindah ke style.css (berlaku semua halaman).
+   File ini tinggal isi halaman: kartu, tabel, pill, tombol hitam. */
 
 body.ui-v2 .btn-dark {
   background: var(--ink); color: #fff;
@@ -144,7 +91,5 @@ body.ui-v2 .status-pending   { color: var(--wait); }
 body.ui-v2 .status-cancelled { color: #A1A1AA; text-decoration: line-through; }
 
 @media (max-width: 768px) {
-  body.ui-v2 .main { margin-left: 0; }
-  body.ui-v2 .topbar { height: 64px; padding: 0 16px; }
   body.ui-v2 .page { padding: 16px; }
 }

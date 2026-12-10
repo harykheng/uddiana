@@ -88,7 +88,13 @@ Menu `data-super-admin` hanya tampil untuk `super_admin` (CSS + `body.is-super-a
 ```html
 <div class="layout">
   <aside class="sidebar">
-    <div class="sidebar-logo">...</div>
+    <div class="sidebar-logo">
+      <div class="logo-icon"><img src="img/logo-mark.png" alt="DIANA"></div>
+      <div>
+        <h2>DIANA KOSMETIK</h2>
+        <span>Sistem Manajemen Stok</span>
+      </div>
+    </div>
     <nav class="sidebar-nav">
       <div class="nav-label">Menu Utama</div>
       <a href="index.html" class="nav-item">🏠 Dashboard</a>
@@ -122,7 +128,10 @@ Menu `data-super-admin` hanya tampil untuk `super_admin` (CSS + `body.is-super-a
 ```
 
 ### Tema V2 (hitam + merah marun logo) — PREVIEW, belum di main
-`css/theme-v2.css` dimuat **setelah** `style.css`, aktif kalau `<body class="ui-v2">`. Semua aturannya di-scope ke `body.ui-v2`, jadi halaman yang belum dimigrasi tidak berubah. Warna brand `--brand: #9D152C` (diambil dari `logo2.png`), hitam `--ink: #141414`. Status naik/turun/menunggu sengaja **bukan** merah brand (`--up` hijau, `--down` oranye, `--wait` amber) supaya "turun/habis" tidak tertukar dengan aksen brand. Logo sidebar = `img/logo-mark.png` (huruf D dari `logo2.png`, latar transparan). Baru `index.html` yang memakai; migrasi halaman lain satu per satu: tambah `<link>` + class `ui-v2`.
+- **Sidebar & topbar** (semua halaman bersidebar) sudah tema baru, langsung di `css/style.css` — tidak perlu class apa pun. Warna `--brand: #9D152C` (diambil dari `logo2.png`) dan `--chrome-ink: #141414` di `:root`. `.sidebar` menimpa `--primary` jadi merah brand di dalam sidebar saja (avatar footer dari `auth.js` pakai inline `var(--primary)`). Tombol di `.topbar` ikut tema (`btn-primary` hitam, `btn-ghost`/`btn-secondary` bergaris); tombol di isi halaman **belum** diubah
+- Logo sidebar = `img/logo-mark.png` (huruf D dari `logo2.png`, latar transparan), markup `.sidebar-logo` sama di semua halaman (lihat Sidebar Layout). `logo.png` (kotak tosca "UD") tidak dipakai sidebar lagi
+- Emoji ikon menu dibuat abu-abu (`filter: grayscale(1)`), yang aktif tetap berwarna + garis merah di kiri. `updateSidebarUser()` memanggil `scrollSidebarToActive()` supaya menu aktif di bawah (Piutang, Pengaturan) tidak tertutup di layar laptop
+- **Isi halaman** tema baru: `css/theme-v2.css` dimuat setelah `style.css`, aktif kalau `<body class="ui-v2">` (di-scope ke `body.ui-v2`). Baru `index.html`. Status naik/turun/menunggu sengaja **bukan** merah brand (`--up` hijau, `--down` oranye, `--wait` amber) supaya "turun/habis" tidak tertukar dengan aksen brand. Migrasi isi halaman lain satu per satu: tambah `<link>` + class `ui-v2`
 
 ### Mobile Sidebar
 `auth.js` otomatis inject hamburger button ke `.topbar` dan overlay backdrop saat `updateSidebarUser()` dipanggil. Tidak perlu kode tambahan di halaman.

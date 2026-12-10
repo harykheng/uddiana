@@ -14,7 +14,10 @@
   --warning-light: #fffbeb;
   --danger: #dc2626;
   --danger-light: #fef2f2;
-  --sidebar-bg: #0f172a;
+  --brand: #9D152C;        /* merah marun logo (logo2.png) */
+  --brand-dark: #7A0F21;
+  --chrome-ink: #141414;   /* hitam sidebar & tombol utama topbar */
+  --sidebar-bg: #141414;
   --sidebar-text: #94a3b8;
   --sidebar-active: #2563eb;
   --bg: #f1f5f9;
@@ -41,76 +44,83 @@ body {
 /* Menu super_admin: hidden by default, tampil jika body punya class is-super-admin */
 body:not(.is-super-admin) [data-super-admin] { display: none; }
 
-/* ---- SIDEBAR ---- */
+/* ---- SIDEBAR (tema hitam + merah marun logo) ---- */
 .sidebar {
-  width: 240px;
-  background: var(--sidebar-bg);
+  width: 248px;
+  background: var(--chrome-ink);
   display: flex;
   flex-direction: column;
   position: fixed;
   top: 0; left: 0; bottom: 0;
   z-index: 100;
   transition: transform .25s;
+  /* avatar di footer sidebar (dibuat auth.js, inline var(--primary)) ikut merah brand */
+  --primary: var(--brand);
 }
 
 .sidebar-logo {
-  padding: 20px 20px 16px;
+  display: flex; align-items: center; gap: 12px;
+  padding: 22px 22px 20px;
   border-bottom: 1px solid rgba(255,255,255,.06);
 }
 
 .sidebar-logo .logo-icon {
-  width: 38px; height: 38px;
-  background: var(--primary);
-  border-radius: 8px;
-  display: flex; align-items: center; justify-content: center;
-  font-size: 18px; margin-bottom: 8px;
+  width: 40px; height: 40px; flex-shrink: 0;
+  background: #fff; border-radius: 11px; padding: 6px;
 }
+.sidebar-logo .logo-icon img { width: 100%; height: 100%; object-fit: contain; display: block; }
 
 .sidebar-logo h2 {
-  color: #f8fafc;
+  color: #fff;
   font-size: 15px;
   font-weight: 700;
+  letter-spacing: .02em;
   line-height: 1.2;
 }
 
-.sidebar-logo span {
-  color: var(--sidebar-text);
-  font-size: 11px;
-}
+.sidebar-logo span { color: #8B8B92; font-size: 11px; }
 
-.sidebar-nav { padding: 12px 0; flex: 1; overflow-y: auto; }
+.sidebar-nav { padding: 8px 0 12px; flex: 1; overflow-y: auto; }
 
 .nav-label {
-  padding: 8px 20px 4px;
-  font-size: 10px;
+  padding: 14px 24px 5px;
+  font-size: 10.5px;
   font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: .08em;
-  color: #475569;
+  letter-spacing: .1em;
+  color: #6B6B72;
 }
 
 .nav-item {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 10px 20px;
-  color: var(--sidebar-text);
+  padding: 9px 12px;
+  margin: 1px 12px;
+  border-radius: 10px;
+  color: #B4B4BB;
   text-decoration: none;
   font-size: 13.5px;
   font-weight: 500;
   transition: background .15s, color .15s;
-  margin: 1px 8px;
-  border-radius: 7px;
 }
 
-.nav-item:hover { background: rgba(255,255,255,.05); color: #e2e8f0; }
+.nav-item:hover { background: rgba(255,255,255,.05); color: #fff; }
 
 .nav-item.active {
-  background: var(--primary);
+  background: rgba(157,21,44,.18);
   color: #fff;
+  font-weight: 600;
+}
+.nav-item.active::before {
+  content: ''; position: absolute; left: -12px; top: 8px; bottom: 8px;
+  width: 4px; border-radius: 0 4px 4px 0; background: var(--brand);
 }
 
-.nav-item .nav-icon { font-size: 16px; width: 20px; text-align: center; }
+/* emoji ikon dibuat monokrom supaya menyatu dengan sidebar gelap */
+.nav-item .nav-icon { font-size: 15px; width: 20px; text-align: center; filter: grayscale(1); opacity: .75; }
+.nav-item.active .nav-icon { filter: none; opacity: 1; }
 
 .sidebar-footer {
   padding: 16px 20px;
@@ -121,7 +131,7 @@ body:not(.is-super-admin) [data-super-admin] { display: none; }
 
 /* ---- MAIN ---- */
 .main {
-  margin-left: 240px;
+  margin-left: 248px;
   flex: 1;
   display: flex;
   flex-direction: column;
@@ -131,21 +141,34 @@ body:not(.is-super-admin) [data-super-admin] { display: none; }
 /* ---- TOPBAR ---- */
 .topbar {
   background: var(--surface);
-  border-bottom: 1px solid var(--border);
-  padding: 0 28px;
-  height: 62px;
+  border-bottom: 1px solid #E7E7E9;
+  padding: 0 32px;
+  height: 76px;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 16px;
   position: sticky;
   top: 0;
   z-index: 50;
 }
 
-.topbar-title h1 { font-size: 18px; font-weight: 700; }
-.topbar-title p { font-size: 12px; color: var(--text-muted); }
+.topbar-title { min-width: 0; }
+.topbar-title h1 { font-size: 21px; font-weight: 800; letter-spacing: -.01em; color: var(--chrome-ink); }
+.topbar-title p { font-size: 12.5px; color: #71717A; }
 
-.topbar-right { display: flex; align-items: center; gap: 12px; }
+.topbar-right { display: flex; align-items: center; gap: 10px; }
+
+/* Tombol di topbar ikut tema: aksi utama hitam (hover merah brand),
+   tombol lain bergaris. Tombol di isi halaman belum diubah */
+.topbar .btn { height: 42px; border-radius: 12px; padding: 0 16px; }
+.topbar .btn-sm { height: 38px; padding: 0 13px; }
+.topbar .btn-primary { background: var(--chrome-ink); color: #fff; }
+.topbar .btn-primary:hover { background: var(--brand); }
+.topbar .btn-ghost, .topbar .btn-secondary {
+  background: #fff; color: var(--chrome-ink); border: 1px solid #E7E7E9;
+}
+.topbar .btn-ghost:hover, .topbar .btn-secondary:hover { border-color: var(--chrome-ink); background: #fff; }
 
 .btn-icon {
   width: 36px; height: 36px;
@@ -160,13 +183,16 @@ body:not(.is-super-admin) [data-super-admin] { display: none; }
 }
 
 .btn-icon:hover { border-color: var(--primary); color: var(--primary); }
+.topbar .btn-icon { width: 42px; height: 42px; border-radius: 12px; border-color: #E7E7E9; }
+.topbar .btn-icon:hover { border-color: var(--chrome-ink); color: var(--chrome-ink); }
 
 .user-avatar {
-  width: 36px; height: 36px;
-  background: var(--primary);
+  width: 40px; height: 40px;
+  background: var(--brand);
   border-radius: 50%;
   display: flex; align-items: center; justify-content: center;
-  color: #fff; font-weight: 700; font-size: 13px;
+  color: #fff; font-weight: 700; font-size: 14px;
+  flex-shrink: 0;
 }
 
 /* ---- PAGE CONTENT ---- */
@@ -619,12 +645,12 @@ textarea { resize: vertical; min-height: 80px; }
   flex-direction: column;
   justify-content: center;
   gap: 5px;
-  width: 36px; height: 36px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
+  width: 40px; height: 40px;
+  border: 1px solid #E7E7E9;
+  border-radius: 12px;
   background: var(--surface);
   cursor: pointer;
-  padding: 6px 8px;
+  padding: 8px 10px;
   flex-shrink: 0;
 }
 #sidebar-hamburger span {
@@ -657,7 +683,9 @@ textarea { resize: vertical; min-height: 80px; }
   .page { overflow-x: hidden; }
   html, body { overflow-x: hidden; max-width: 100%; }
 
-  .topbar { padding: 0 16px; gap: 10px; }
+  .topbar { padding: 0 16px; gap: 10px; height: 64px; }
+  .topbar .btn { height: 38px; padding: 0 12px; }
+  .user-avatar { width: 34px; height: 34px; font-size: 13px; }
   .topbar-title h1 { font-size: 15px; }
   .topbar-title p  { display: none; }
 
