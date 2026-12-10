@@ -9,12 +9,13 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/tom-select@2/dist/css/tom-select.css">
+  <link rel="stylesheet" href="css/theme-v2.css">
   <style>
-    .ts-wrapper .ts-control { border:1px solid var(--border); border-radius:7px; padding:7px 12px; box-shadow:none; min-height:unset; font-size:13.5px; }
-    .ts-wrapper.focus .ts-control { border-color:var(--primary); box-shadow:0 0 0 3px rgba(37,99,235,.1); }
-    .ts-dropdown { border-radius:8px; border:1.5px solid var(--border); box-shadow:0 8px 24px rgba(0,0,0,.12); font-size:13px; z-index:9999 !important; }
+    .ts-wrapper .ts-control { border:1px solid var(--border); border-radius:10px; padding:7px 12px; box-shadow:none; min-height:unset; font-size:13.5px; }
+    .ts-wrapper.focus .ts-control { border-color:var(--ink); box-shadow:0 0 0 3px rgba(157,21,44,.12); }
+    .ts-dropdown { border-radius:10px; border:1px solid var(--border); box-shadow:0 8px 24px rgba(0,0,0,.12); font-size:13px; z-index:9999 !important; }
     .ts-dropdown .option { padding:8px 12px; }
-    .ts-dropdown .option.active,.ts-dropdown .option:hover { background:#eff6ff; color:#1d4ed8; }
+    .ts-dropdown .option.active,.ts-dropdown .option:hover { background:#F4F4F5; color:var(--ink); }
   </style>
   <style>
     .category-wrap { display:flex; gap:6px; align-items:center; }
@@ -120,9 +121,115 @@
     .product-card-stock-out  { color: #dc2626; font-weight: 700; }
     .product-card-price { color: #0f172a; }
     .product-card-cost  { color: #64748b; font-size: 12px; }
+
+    /* ═══ TEMA V2 — daftar produk ═══ */
+    body.ui-v2 .main { min-width: 0; }           /* tabel lebar tidak lagi mendorong halaman (tombol Tambah Produk hilang ke kanan) */
+    body.ui-v2 input[type="checkbox"] { accent-color: var(--ink); }
+    .noprice-banner { display:flex; align-items:center; gap:10px; margin-bottom:14px; padding:12px 16px; background:var(--wait-soft);
+                      border-radius:14px; font-size:13px; color:#78350F; }
+    .noprice-banner svg { width:18px; height:18px; color:var(--wait); flex-shrink:0; }
+    .noprice-banner a { color:var(--ink); font-weight:700; margin-left:auto; white-space:nowrap; text-decoration:none; }
+    .noprice-banner a:hover { color:var(--brand); }
+    .search-input-wrap .search-icon svg { width:16px; height:16px; color:#A1A1AA; display:block; }
+
+    #bulk-actions-bar { align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; background:var(--ink); color:#fff;
+                        border-radius:16px; padding:10px 12px 10px 18px; margin-bottom:14px; position:sticky; top:74px; z-index:40;
+                        box-shadow:0 10px 24px rgba(20,20,20,.18); }
+    #bulk-actions-bar .bulk-count { font-size:13.5px; font-weight:600; white-space:nowrap; }
+    #bulk-actions-bar .bulk-count b { display:inline-flex; align-items:center; justify-content:center; min-width:24px; height:22px; padding:0 7px;
+                        margin-right:6px; border-radius:999px; background:var(--brand); font-size:12px; }
+    #bulk-actions-bar .bulk-btns { display:flex; gap:6px; flex-wrap:wrap; }
+    #bulk-actions-bar .btn { height:34px; border-radius:10px; font-size:12.5px; background:transparent; color:#E4E4E7; border:1px solid rgba(255,255,255,.18); }
+    #bulk-actions-bar .btn:hover { border-color:#fff; color:#fff; background:rgba(255,255,255,.06); }
+    #bulk-actions-bar .btn.bulk-main { background:#fff; color:var(--ink); border-color:#fff; }
+    #bulk-actions-bar .btn.bulk-main:hover { background:var(--brand); color:#fff; border-color:var(--brand); }
+    #bulk-actions-bar .btn.bulk-cancel { border-color:transparent; color:#A1A1AA; }
+
+    .card-tools { display:flex; gap:6px; }
+    .card-tools .btn { display:inline-flex; align-items:center; gap:6px; height:36px; font-size:12.5px; }
+    .card-tools .btn svg, .pa-btn svg, .mas-btn svg { width:15px; height:15px; flex-shrink:0; }
+
+    /* tabel: info kecil (SKU, kategori, satuan, min, status) ditumpuk di bawah angka utamanya, supaya muat tanpa geser samping */
+    .prod-table td { vertical-align: middle; }
+    .prod-table .pt-name { font-weight:600; color:var(--ink); line-height:1.35; }
+    .prod-table .pt-meta { display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; margin-top:3px; font-size:12px; color:#71717A; }
+    .prod-table .pt-sku { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size:11.5px; color:#52525B; }
+    .prod-table .pt-dot { width:3px; height:3px; border-radius:50%; background:#D4D4D8; }
+    .prod-table .pt-desc { margin-top:3px; font-size:12px; color:#A1A1AA; max-width:360px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .prod-table .pt-money { white-space:nowrap; font-variant-numeric: tabular-nums; }
+    .prod-table .pt-sub { font-size:11.5px; color:#A1A1AA; margin-top:2px; white-space:nowrap; }
+    .prod-table .pt-stock { font-size:15px; font-weight:700; white-space:nowrap; font-variant-numeric: tabular-nums; color:var(--ink); }
+    .prod-table .pt-stock small { font-size:12px; font-weight:500; color:#71717A; }
+    .prod-table .pt-stock.out  { color:var(--down); }
+    .prod-table .pt-stock.warn { color:var(--wait); }
+    .prod-table .pt-stline { display:flex; align-items:center; gap:8px; margin-top:3px; font-size:12px; white-space:nowrap; }
+    .prod-table .pt-stline .st { font-size:12px; }
+    .st-ok   { color: var(--up); }
+    .st-warn { color: var(--wait); }
+    .st-out  { color: var(--down); }
+    .op-badge { font-size:11px; font-weight:600; padding:2px 8px; border-radius:999px; white-space:nowrap; }
+    .op-badge.done { background:var(--up-soft); color:var(--up); }
+    .op-badge.not  { background:#F1F1F2; color:#A1A1AA; }
+    .noprice-pill { display:inline-flex; align-items:center; gap:5px; background:var(--wait-soft); color:var(--wait); font-size:11.5px; font-weight:600;
+                    padding:3px 9px; border-radius:999px; white-space:nowrap; }
+
+    /* aksi: slot tetap supaya ikon sejajar di semua baris */
+    .pa-row { display:grid; grid-template-columns:repeat(6, 32px); gap:4px; justify-content:end; }
+    .pa-btn { width:32px; height:32px; padding:0; display:inline-flex; align-items:center; justify-content:center; border-radius:9px;
+              border:1px solid var(--border); background:#fff; color:#52525B; cursor:pointer; transition:all .12s; }
+    .pa-btn:hover { border-color:var(--ink); color:var(--ink); }
+    .pa-btn.has-photo { color:var(--ink); background:#F4F4F5; }
+    .pa-btn.del { color:#B91C1C; border-color:#FECACA; }
+    .pa-btn.del:hover { background:#B91C1C; border-color:#B91C1C; color:#fff; }
+
+    /* pagination */
+    body.ui-v2 .pagination { padding:14px 18px; border-top:1px solid #F1F1F2; }
+    body.ui-v2 .page-btn { height:34px; min-width:34px; border-radius:10px; font-weight:600; color:#52525B; }
+    body.ui-v2 .page-btn:hover:not(:disabled) { border-color:var(--ink); color:var(--ink); }
+    body.ui-v2 .page-btn.active { background:var(--ink); border-color:var(--ink); color:#fff; }
+    body.ui-v2 .page-size-select { border-radius:10px; height:34px; }
+
+    /* kartu HP */
+    body.ui-v2 #products-mobile { padding: 4px 14px 8px !important; }
+    body.ui-v2 .product-card { border:none; border-bottom:1px solid #F1F1F2; border-radius:0; padding:14px 0; margin:0; }
+    body.ui-v2 .product-card:last-child { border-bottom:none; }
+    .pc-top { display:flex; justify-content:space-between; align-items:flex-start; gap:10px; }
+    .pc-name { font-weight:700; font-size:15px; line-height:1.35; color:var(--ink); }
+    .pc-meta { display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; margin-top:3px; font-size:12px; color:#71717A; }
+    .pc-meta .pt-sku { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size:11.5px; color:#52525B; }
+    .pc-meta .pt-dot { width:3px; height:3px; border-radius:50%; background:#D4D4D8; }
+    .pc-more { flex-shrink:0; width:38px; height:38px; border-radius:11px; border:1px solid var(--border); background:#fff; color:var(--ink);
+               display:inline-flex; align-items:center; justify-content:center; cursor:pointer; }
+    .pc-more svg { width:18px; height:18px; }
+    .pc-bottom { display:flex; justify-content:space-between; align-items:flex-end; gap:10px; margin-top:10px; }
+    .pc-stock { font-size:15px; font-weight:700; color:var(--ink); white-space:nowrap; }
+    .pc-stock small { font-size:12px; font-weight:500; color:#71717A; }
+    .pc-stock.out { color:var(--down); }
+    .pc-stock.warn { color:var(--wait); }
+    .pc-stline { display:flex; align-items:center; gap:8px; margin-top:3px; font-size:12px; }
+    .pc-stline .st { font-size:12px; }
+    .pc-price { text-align:right; }
+    .pc-price .v { font-size:15px; font-weight:700; color:var(--ink); white-space:nowrap; }
+    .pc-price .s { font-size:11.5px; color:#A1A1AA; margin-top:2px; white-space:nowrap; }
+
+    /* menu aksi HP (bottom sheet) */
+    .mas-btn { width:100%; display:flex; align-items:center; gap:12px; padding:0 16px; height:50px; border:none; border-radius:12px;
+               background:#F4F4F5; color:var(--ink); font-size:14.5px; font-weight:500; font-family:inherit; cursor:pointer; margin-bottom:8px; text-align:left; }
+    .mas-btn svg { width:18px; height:18px; color:#52525B; }
+    .mas-btn.del { background:#fff; border:1px solid #FECACA; color:#B91C1C; margin-top:6px; }
+    .mas-btn.del svg { color:#B91C1C; }
+
+    @media (max-width: 768px) {
+      .noprice-banner { flex-wrap:wrap; align-items:flex-start; }
+      .noprice-banner > span { flex:1 1 0; min-width:0; }
+      .noprice-banner a { flex-basis:100%; margin-left:28px; }
+      .topbar .btn-dark .btn-txt { display:none; }
+      .topbar .btn-dark { padding:0 11px; }
+      #bulk-actions-bar { top: 64px; }
+    }
   </style>
 </head>
-<body>
+<body class="ui-v2">
 <div class="layout">
   <aside class="sidebar">
     <div class="sidebar-logo">
@@ -167,16 +274,16 @@
         <p>Kelola data produk dan stok</p>
       </div>
       <div class="topbar-right">
-        <button class="btn btn-primary" onclick="openAddProduct()">+ Tambah Produk</button>
+        <button class="btn btn-dark" onclick="openAddProduct()"><span class="plus">+</span><span class="btn-txt">Tambah Produk</span></button>
         <div class="user-avatar">A</div>
       </div>
     </header>
 
     <main class="page">
-      <div id="noprice-banner" style="display:none;margin-bottom:12px;padding:10px 14px;background:#fef3c7;border:1px solid #fcd34d;border-radius:8px;font-size:13px;color:#92400e"></div>
+      <div id="noprice-banner" class="noprice-banner" style="display:none"></div>
       <div class="filter-bar">
         <div class="search-input-wrap" style="flex:1;max-width:340px">
-          <span class="search-icon">🔍</span>
+          <span class="search-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span>
           <input type="text" id="search-input" placeholder="Cari produk, SKU..." oninput="handleSearch()">
         </div>
         <select id="filter-category" onchange="loadProducts()">
@@ -190,7 +297,7 @@
         </select>
         <select id="filter-price" onchange="currentPage = 1; renderProducts()">
           <option value="">Semua Harga</option>
-          <option value="noprice">⚠️ Belum Ada Harga Jual</option>
+          <option value="noprice">Belum Ada Harga Jual</option>
         </select>
         <div id="filter-opname-wrap" style="display:none">
           <select id="filter-opname" onchange="renderProducts()">
@@ -201,51 +308,44 @@
         </div>
       </div>
 
-      <div id="bulk-actions-bar" style="display:none;align-items:center;justify-content:space-between;background:#eff6ff;border:1px solid #93c5fd;border-radius:10px;padding:10px 16px;margin-bottom:12px;position:sticky;top:74px;z-index:40;box-shadow:0 4px 12px rgba(37,99,235,.12)">
-        <span style="font-size:13px;font-weight:600;color:#1e3a8a"><span id="bulk-selected-count">0</span> produk dipilih</span>
-        <div style="display:flex;gap:8px">
-          <button class="btn btn-ghost btn-sm" onclick="clearSelection()">Batal</button>
-          <button class="btn btn-ghost btn-sm" onclick="openBulkPhotoModal()">📷 Foto Massal</button>
-          <button class="btn btn-ghost btn-sm" onclick="openBulkRenameModal()">✏️ Edit Nama/SKU Massal</button>
-          <button class="btn btn-ghost btn-sm" onclick="openBulkStockModal()">📦 Set Stok Massal</button>
-          <button class="btn btn-ghost btn-sm" onclick="cetakProdukTerpilih()" title="Buat brosur PDF cuma dari produk yang dicentang">🖨️ Buat PDF</button>
-          <button class="btn btn-ghost btn-sm" onclick="exportXlsTerpilih()" title="Export XLS cuma produk yang dicentang">⬇️ Export XLS</button>
-          <button class="btn btn-primary btn-sm" onclick="openBulkPriceModal()">💰 Update Harga Massal</button>
+      <div id="bulk-actions-bar" style="display:none">
+        <span class="bulk-count"><b id="bulk-selected-count">0</b>produk dipilih</span>
+        <div class="bulk-btns">
+          <button class="btn btn-sm bulk-cancel" onclick="clearSelection()">Batal</button>
+          <button class="btn btn-sm" onclick="openBulkPhotoModal()">Foto Massal</button>
+          <button class="btn btn-sm" onclick="openBulkRenameModal()">Edit Nama/SKU</button>
+          <button class="btn btn-sm" onclick="openBulkStockModal()">Set Stok</button>
+          <button class="btn btn-sm" onclick="cetakProdukTerpilih()" title="Buat brosur PDF cuma dari produk yang dicentang">Buat PDF</button>
+          <button class="btn btn-sm" onclick="exportXlsTerpilih()" title="Export XLS cuma produk yang dicentang">Export XLS</button>
+          <button class="btn btn-sm bulk-main" onclick="openBulkPriceModal()">Update Harga Massal</button>
         </div>
       </div>
 
       <div class="card">
         <div class="card-header">
           <h3>Daftar Produk <span id="product-count" class="badge badge-info" style="margin-left:8px">0</span></h3>
-          <div style="display:flex;gap:6px" class="desktop-only">
-            <button class="btn btn-ghost btn-sm" onclick="openImport()">⬆️ Import CSV</button>
-            <button class="btn btn-ghost btn-sm" onclick="exportXls()">⬇️ Export XLS</button>
-            <a class="btn btn-ghost btn-sm" href="katalog-cetak.html" target="_blank" rel="noopener" title="Brosur produk terlaris buat toko yang belum terbiasa pakai katalog online">🖨️ Cetak Katalog Terlaris</a>
-            <button class="btn btn-ghost btn-sm" onclick="loadProducts()">🔄 Refresh</button>
+          <div class="card-tools desktop-only">
+            <button class="btn btn-ghost btn-sm" onclick="openImport()"><span data-ico="upload"></span>Import CSV</button>
+            <button class="btn btn-ghost btn-sm" onclick="exportXls()"><span data-ico="download"></span>Export XLS</button>
+            <a class="btn btn-ghost btn-sm" href="katalog-cetak.html" target="_blank" rel="noopener" title="Brosur produk terlaris buat toko yang belum terbiasa pakai katalog online"><span data-ico="print"></span>Cetak Katalog Terlaris</a>
+            <button class="btn btn-ghost btn-sm" onclick="loadProducts()" title="Muat ulang"><span data-ico="refresh"></span>Muat ulang</button>
           </div>
         </div>
         <div class="table-wrap">
-          <table>
+          <table class="prod-table">
             <thead>
               <tr>
                 <th style="width:32px"><input type="checkbox" id="select-all-checkbox" onchange="toggleSelectAll(this.checked)"></th>
-                <th class="col-hide-mobile">#</th>
-                <th>SKU</th>
-                <th class="sortable" id="th-name" onclick="setSort('name')">Nama Produk <span class="sort-icon"></span></th>
-                <th class="col-hide-mobile">Kategori</th>
-                <th>Harga Jual</th>
-                <th class="col-hide-mobile">Harga Shopee</th>
-                <th class="col-harga-modal">Harga Modal</th>
+                <th class="sortable" id="th-name" onclick="setSort('name')">Produk <span class="sort-icon"></span></th>
+                <th class="text-right">Harga Jual</th>
+                <th class="text-right">Shopee</th>
+                <th class="text-right col-harga-modal">Modal</th>
                 <th class="sortable" id="th-stock" onclick="setSort('stock_quantity')">Stok <span class="sort-icon"></span></th>
-                <th class="col-hide-mobile">Min.</th>
-                <th class="col-hide-mobile">Satuan</th>
-                <th class="col-hide-mobile">Status</th>
-                <th class="col-hide-mobile">Deskripsi</th>
-                <th>Aksi</th>
+                <th class="text-right">Aksi</th>
               </tr>
             </thead>
             <tbody id="products-table">
-              <tr><td colspan="13" class="text-center text-muted" style="padding:40px">Memuat data...</td></tr>
+              <tr><td colspan="7" class="text-center text-muted" style="padding:40px">Memuat data...</td></tr>
             </tbody>
           </table>
         </div>
@@ -683,7 +783,42 @@
   // Produk yang dibuat dari form Pembelian boleh disimpan tanpa harga jual (harga
   // menyusul). Selama harganya 0, produk ini disembunyikan dari katalog online
   // (migration49), tidak bisa dipilih sales, dan ditandai di sini supaya tidak terlupa.
-  const BADGE_BELUM_ADA_HARGA = `<span style="display:inline-block;background:#fef3c7;color:#92400e;font-size:11px;font-weight:700;padding:2px 7px;border-radius:4px;white-space:nowrap">⚠️ Harga jual belum diisi</span>`;
+  const BADGE_BELUM_ADA_HARGA = `<span class="noprice-pill">Harga jual belum diisi</span>`;
+
+  // Ikon garis (warna ikut teks). INV_ICO dari utils.js + ikon khusus halaman ini
+  const PRD_ICO = {
+    ...INV_ICO,
+    camera:   _ico('<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>'),
+    image:    _ico('<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/>'),
+    info:     _ico('<circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><path d="M12 7.5v.5"/>'),
+    sliders:  _ico('<path d="M4 6h10"/><path d="M18 6h2"/><circle cx="16" cy="6" r="2"/><path d="M4 12h4"/><path d="M12 12h8"/><circle cx="10" cy="12" r="2"/><path d="M4 18h12"/><circle cx="18" cy="18" r="2"/>'),
+    copy:     _ico('<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>'),
+    upload:   _ico('<path d="M12 15V4"/><path d="m7 9 5-5 5 5"/><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/>'),
+    download: _ico('<path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/>'),
+    more:     _ico('<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>'),
+    alert:    _ico('<path d="M12 3 2 20h20z"/><path d="M12 10v4"/><path d="M12 17v.5"/>'),
+  };
+  // Menu aksi HP ada di bawah <script> ini, jadi ikon diisi setelah seluruh halaman ter-parse
+  function fillIcons() { document.querySelectorAll('[data-ico]').forEach(el => { el.outerHTML = PRD_ICO[el.dataset.ico] || ''; }); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fillIcons); else fillIcons();
+
+  // Status stok: titik + teks (sama aturan dengan stockBadge() di utils.js)
+  function stockState(p) {
+    const q = Number(p.stock_quantity) || 0;
+    if (q <= 0) return { cls: 'out', html: '<span class="st st-out">Habis</span>' };
+    if (q <= p.min_stock) return { cls: 'warn', html: '<span class="st st-warn">Menipis</span>' };
+    return { cls: '', html: '<span class="st st-ok">Normal</span>' };
+  }
+  function lusinSingkat(qty) {
+    const l = Math.floor(qty / 12), s = qty % 12;
+    if (!l) return '';
+    return `${l} lsn${s ? ' + ' + s : ''}`;
+  }
+  function opnameBadgeHtml(p) {
+    if (!activeOpnameSession) return '';
+    return p.last_opname_session_id === activeOpnameSession.id
+      ? '<span class="op-badge done">✓ Opname</span>' : '<span class="op-badge not">Belum opname</span>';
+  }
 
   function renderNoPriceBanner() {
     const el = document.getElementById('noprice-banner');
@@ -691,8 +826,8 @@
     const n = allProducts.filter(belumAdaHargaJual).length;
     const aktif = document.getElementById('filter-price')?.value === 'noprice';
     if (!n || aktif) { el.style.display = 'none'; return; }
-    el.innerHTML = `⚠️ <strong>${n} produk belum ada harga jual</strong> — belum tampil di katalog online & belum bisa dipilih sales. `
-      + `<a href="#" onclick="document.getElementById('filter-price').value='noprice';currentPage=1;renderProducts();return false" style="color:#92400e;font-weight:700">Tampilkan →</a>`;
+    el.innerHTML = `${PRD_ICO.alert}<span><strong>${n} produk belum ada harga jual</strong> — belum tampil di katalog online & belum bisa dipilih sales.</span>`
+      + `<a href="#" onclick="document.getElementById('filter-price').value='noprice';currentPage=1;renderProducts();return false">Tampilkan →</a>`;
     el.style.display = '';
   }
 
@@ -729,7 +864,7 @@
     const tbody = document.getElementById('products-table');
 
     if (!filtered.length) {
-      tbody.innerHTML = `<tr><td colspan="14"><div class="empty-state"><div class="empty-icon">📦</div><h4>Tidak ada produk</h4><p>Tambah produk baru atau ubah filter</p></div></td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="7"><div class="empty-state"><div class="empty-icon">📦</div><h4>Tidak ada produk</h4><p>Tambah produk baru atau ubah filter</p></div></td></tr>`;
       const mob = document.getElementById('products-mobile');
       if (mob) mob.innerHTML = `<div class="empty-state"><div class="empty-icon">📦</div><h4>Tidak ada produk</h4></div>`;
       document.getElementById('pagination-bar').style.display = 'none';
@@ -745,45 +880,36 @@
     const paged = filtered.slice(start, end);
 
     tbody.innerHTML = paged.map((p, i) => {
-      const cat = p.categories?.name || '—';
-      let stockClass = 'stock-ok';
-      if (p.stock_quantity <= 0) stockClass = 'stock-low';
-      else if (p.stock_quantity <= p.min_stock) stockClass = 'stock-warn';
-      const isOpnamed = activeOpnameSession && p.last_opname_session_id === activeOpnameSession.id;
-      const opnameBadge = activeOpnameSession
-        ? (isOpnamed
-          ? `<div style="font-size:10px;color:#16a34a;font-weight:600;margin-top:3px">✓ Opname</div>`
-          : `<div style="font-size:10px;color:#94a3b8;margin-top:3px">Belum</div>`)
-        : '';
+      const cat = p.categories?.name || '';
+      const qty = Number(p.stock_quantity) || 0;
+      const stt = stockState(p);
+      const unit = p.unit || 'pcs';
+      const lsn = unit === 'pcs' && qty >= 12 ? lusinSingkat(qty) : '';
       return `<tr>
         <td><input type="checkbox" class="row-select" onchange="toggleSelectProduct('${p.id}', this.checked)" ${selectedProductIds.has(p.id) ? 'checked' : ''}></td>
-        <td class="text-muted col-hide-mobile" style="font-size:12px">${start + i + 1}</td>
-        <td><code style="font-size:12px;background:#f1f5f9;padding:2px 6px;border-radius:4px">${escapeHtml(p.sku)}</code></td>
-        <td><strong>${escapeHtml(p.name)}</strong></td>
-        <td class="col-hide-mobile">${escapeHtml(cat)}</td>
-        <td class="text-right">${belumAdaHargaJual(p) ? BADGE_BELUM_ADA_HARGA : `
-          <div>${formatCurrency(p.price)}</div>
-          <div class="col-lusin-hint" style="font-size:11px;color:var(--text-muted);margin-top:2px">${formatCurrency(Math.ceil((p.price * 12) / 100) * 100)}/lsn</div>`}
-        </td>
-        <td class="text-right col-hide-mobile">${p.price_shopee > 0 ? formatCurrency(p.price_shopee) : '<span class="text-muted">—</span>'}</td>
-        ${isSuperAdmin ? `<td class="text-right">${formatCurrency(p.cost)}</td>` : ''}
-        <td class="text-right font-bold ${stockClass}">
-          ${p.stock_quantity}
-          ${p.stock_quantity >= 12 && p.unit === 'pcs' ? `<div class="col-lusin-hint" style="font-size:10px;font-weight:400;color:var(--text-muted);margin-top:2px">${toLosinDisplay(p.stock_quantity)}</div>` : ''}
-          ${opnameBadge}
-        </td>
-        <td class="text-right col-hide-mobile">${p.min_stock}</td>
-        <td class="col-hide-mobile">${escapeHtml(p.unit)}</td>
-        <td class="col-hide-mobile">${stockBadge(p.stock_quantity, p.min_stock)}</td>
-        <td class="col-hide-mobile" style="font-size:12px;color:var(--text-muted);max-width:160px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="${escapeHtml(p.description||'')}">${escapeHtml(p.description || '—')}</td>
         <td>
-          <div class="table-actions">
-            <button class="btn btn-ghost btn-sm" onclick="openPhotoModal('${p.id}')" title="${p.photo_thumb_path ? 'Ganti foto produk' : 'Tambah foto produk'}">${p.photo_thumb_path ? '🖼️' : '📷'}</button>
-            <button class="btn btn-ghost btn-sm" onclick="openProductInfo('${p.id}')" title="Info Produk">ℹ️</button>
-            <button class="btn btn-ghost btn-sm" onclick="openAdjustStock('${p.id}')" title="Sesuaikan Stok">📊</button>
-            <button class="btn btn-ghost btn-sm" onclick="openEditProduct('${p.id}')" title="Edit">✏️</button>
-            <button class="btn btn-ghost btn-sm" onclick="openDuplicateProduct('${p.id}')" title="Duplikat">📋</button>
-            <button class="btn btn-danger btn-sm" onclick="deleteProduct('${p.id}')" title="Hapus">🗑</button>
+          <div class="pt-name">${escapeHtml(p.name)}</div>
+          <div class="pt-meta"><span class="pt-sku">${escapeHtml(p.sku || '')}</span>${cat ? `<span class="pt-dot"></span><span>${escapeHtml(cat)}</span>` : ''}</div>
+          ${p.description ? `<div class="pt-desc" title="${escapeHtml(p.description)}">${escapeHtml(p.description)}</div>` : ''}
+        </td>
+        <td class="text-right">${belumAdaHargaJual(p) ? BADGE_BELUM_ADA_HARGA : `
+          <div class="pt-money">${formatCurrency(p.price)}</div>
+          <div class="pt-sub col-lusin-hint">${formatCurrency(Math.ceil((p.price * 12) / 100) * 100)}/lsn</div>`}
+        </td>
+        <td class="text-right pt-money">${p.price_shopee > 0 ? formatCurrency(p.price_shopee) : '<span style="color:#D4D4D8">—</span>'}</td>
+        ${isSuperAdmin ? `<td class="text-right pt-money" style="color:#52525B">${formatCurrency(p.cost)}</td>` : ''}
+        <td>
+          <div class="pt-stock ${stt.cls}">${qty.toLocaleString('id-ID')} <small>${escapeHtml(unit)}${lsn ? ` · ${lsn}` : ''}</small></div>
+          <div class="pt-stline">${stt.html}<span style="color:#A1A1AA">min ${p.min_stock}</span>${opnameBadgeHtml(p)}</div>
+        </td>
+        <td>
+          <div class="pa-row">
+            <button class="pa-btn${p.photo_thumb_path ? ' has-photo' : ''}" onclick="openPhotoModal('${p.id}')" title="${p.photo_thumb_path ? 'Ganti foto produk' : 'Tambah foto produk'}">${p.photo_thumb_path ? PRD_ICO.image : PRD_ICO.camera}</button>
+            <button class="pa-btn" onclick="openProductInfo('${p.id}')" title="Info Produk">${PRD_ICO.info}</button>
+            <button class="pa-btn" onclick="openAdjustStock('${p.id}')" title="Sesuaikan Stok">${PRD_ICO.sliders}</button>
+            <button class="pa-btn" onclick="openEditProduct('${p.id}')" title="Edit">${PRD_ICO.edit}</button>
+            <button class="pa-btn" onclick="openDuplicateProduct('${p.id}')" title="Duplikat">${PRD_ICO.copy}</button>
+            <button class="pa-btn del" onclick="deleteProduct('${p.id}')" title="Hapus">${PRD_ICO.trash}</button>
           </div>
         </td>
       </tr>`;
@@ -1140,32 +1266,29 @@
     const el = document.getElementById('products-mobile');
     if (!el) return;
     el.innerHTML = paged.map(p => {
-      const stockQty = p.stock_quantity;
-      let stockCls = 'product-card-stock-ok';
-      let stockLabel = '✓';
-      if (stockQty <= 0)              { stockCls = 'product-card-stock-out';  stockLabel = 'Habis'; }
-      else if (stockQty <= p.min_stock) { stockCls = 'product-card-stock-warn'; stockLabel = 'Menipis'; }
-      const lusin = stockQty >= 12 && p.unit === 'pcs' ? ` · ${toLosinDisplay(stockQty)}` : '';
-      const unitLabel = p.unit || 'pcs';
-      const mobileOpnameBadge = activeOpnameSession
-        ? (p.last_opname_session_id === activeOpnameSession.id
-          ? `<span style="font-size:10px;background:#dcfce7;color:#16a34a;padding:2px 6px;border-radius:4px;font-weight:600">✓ Opname</span>`
-          : `<span style="font-size:10px;background:#f1f5f9;color:#94a3b8;padding:2px 6px;border-radius:4px">Belum</span>`)
-        : '';
+      const qty = Number(p.stock_quantity) || 0;
+      const stt = stockState(p);
+      const unit = p.unit || 'pcs';
+      const lsn = unit === 'pcs' && qty >= 12 ? lusinSingkat(qty) : '';
+      const cat = p.categories?.name || '';
       return `
       <div class="product-card">
-        <div class="product-card-top">
-          <span class="product-card-sku">${escapeHtml(p.sku)}</span>
-          <div class="product-card-actions">
-            <button class="btn btn-ghost btn-sm" onclick="openMobileAction('${p.id}')" style="font-size:18px;padding:0 8px;">···</button>
+        <div class="pc-top">
+          <div style="min-width:0">
+            <div class="pc-name">${escapeHtml(p.name)}</div>
+            <div class="pc-meta"><span class="pt-sku">${escapeHtml(p.sku || '')}</span>${cat ? `<span class="pt-dot"></span><span>${escapeHtml(cat)}</span>` : ''}</div>
           </div>
+          <button class="pc-more" onclick="openMobileAction('${p.id}')" aria-label="Aksi produk">${PRD_ICO.more}</button>
         </div>
-        <div class="product-card-name">${escapeHtml(p.name)}</div>
-        <div class="product-card-info">
-          <span class="${stockCls}">${stockQty} ${unitLabel}${lusin}</span>
-          <span class="product-card-price">${belumAdaHargaJual(p) ? BADGE_BELUM_ADA_HARGA : formatCurrency(p.price)}</span>
-          ${isSuperAdmin ? `<span class="product-card-cost">Modal: ${formatCurrency(p.cost)}</span>` : ''}
-          ${mobileOpnameBadge}
+        <div class="pc-bottom">
+          <div>
+            <div class="pc-stock ${stt.cls}">${qty.toLocaleString('id-ID')} <small>${escapeHtml(unit)}${lsn ? ` · ${lsn}` : ''}</small></div>
+            <div class="pc-stline">${stt.html}${opnameBadgeHtml(p)}</div>
+          </div>
+          <div class="pc-price">
+            ${belumAdaHargaJual(p) ? BADGE_BELUM_ADA_HARGA : `<div class="v">${formatCurrency(p.price)}</div>`}
+            ${isSuperAdmin ? `<div class="s">Modal ${formatCurrency(p.cost)}</div>` : ''}
+          </div>
         </div>
       </div>`;
     }).join('');
@@ -2870,13 +2993,13 @@
       <div style="width:40px;height:4px;background:#e2e8f0;border-radius:2px;margin:0 auto;flex:1;"></div>
       <button onclick="closeMobileAction()" style="border:none;background:none;font-size:20px;color:#94a3b8;cursor:pointer;padding:0 0 0 12px;line-height:1;">✕</button>
     </div>
-    <div id="mobile-action-name" style="font-size:13px;font-weight:700;color:#374151;margin-bottom:14px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div>
-    <button onclick="mobileAction('photo')" style="width:100%;text-align:left;padding:13px 16px;border:none;border-radius:10px;background:#f8fafc;font-size:14px;cursor:pointer;margin-bottom:8px;display:flex;align-items:center;gap:10px;">📷 <span>Foto Produk</span></button>
-    <button onclick="mobileAction('info')"  style="width:100%;text-align:left;padding:13px 16px;border:none;border-radius:10px;background:#f8fafc;font-size:14px;cursor:pointer;margin-bottom:8px;display:flex;align-items:center;gap:10px;">ℹ️ <span>Info Produk</span></button>
-    <button onclick="mobileAction('stock')" style="width:100%;text-align:left;padding:13px 16px;border:none;border-radius:10px;background:#f8fafc;font-size:14px;cursor:pointer;margin-bottom:8px;display:flex;align-items:center;gap:10px;">📊 <span>Sesuaikan Stok</span></button>
-    <button onclick="mobileAction('edit')"  style="width:100%;text-align:left;padding:13px 16px;border:none;border-radius:10px;background:#f8fafc;font-size:14px;cursor:pointer;margin-bottom:8px;display:flex;align-items:center;gap:10px;">✏️ <span>Edit Produk</span></button>
-    <button onclick="mobileAction('dup')"   style="width:100%;text-align:left;padding:13px 16px;border:none;border-radius:10px;background:#f8fafc;font-size:14px;cursor:pointer;margin-bottom:8px;display:flex;align-items:center;gap:10px;">📋 <span>Duplikat Produk</span></button>
-    <button onclick="mobileAction('del')"   style="width:100%;text-align:left;padding:13px 16px;border:none;border-radius:10px;background:#fef2f2;font-size:14px;cursor:pointer;color:#dc2626;display:flex;align-items:center;gap:10px;">🗑 <span>Hapus Produk</span></button>
+    <div id="mobile-action-name" style="font-size:14px;font-weight:700;color:var(--ink);margin-bottom:14px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div>
+    <button class="mas-btn" onclick="mobileAction('photo')"><span data-ico="camera"></span>Foto Produk</button>
+    <button class="mas-btn" onclick="mobileAction('info')"><span data-ico="info"></span>Info Produk</button>
+    <button class="mas-btn" onclick="mobileAction('stock')"><span data-ico="sliders"></span>Sesuaikan Stok</button>
+    <button class="mas-btn" onclick="mobileAction('edit')"><span data-ico="edit"></span>Edit Produk</button>
+    <button class="mas-btn" onclick="mobileAction('dup')"><span data-ico="copy"></span>Duplikat Produk</button>
+    <button class="mas-btn del" onclick="mobileAction('del')"><span data-ico="trash"></span>Hapus Produk</button>
   </div>
 </div>
 
