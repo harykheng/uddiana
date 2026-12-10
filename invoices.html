@@ -131,10 +131,10 @@
       .inv-table td.inv-c-term   { display:none !important; }
       .inv-table td.inv-c-total  { grid-area:total; justify-self:end; align-self:start; font-size:15px; }
       .inv-table td.inv-c-act    { grid-area:act; margin-top:6px; }
-      .inv-table td.inv-c-act .table-actions { flex-wrap:wrap; }
+      .inv-table td.inv-c-act .table-actions { flex-wrap:nowrap; align-items:center; }
       .inv-table td.inv-c-act .table-actions { gap:6px; }
-      .inv-table td.inv-c-act .btn { min-height:36px; padding:6px 10px; font-size:12.5px; }
-      /* Hapus dipisah ke kanan & tidak mencolok supaya tidak kepencet saat mau Lunasi/Detail */
+      .inv-table td.inv-c-act .btn { min-height:36px; padding:6px 10px; font-size:12.5px; white-space:nowrap; }
+      /* Hapus: ikon saja, dipisah ke kanan & tidak mencolok supaya tidak kepencet saat mau Lunasi/Detail */
       .inv-table td.inv-c-act .btn-danger { margin-left:auto; background:#fff; color:var(--danger); border:1px solid #fecaca; }
       .inv-m-only { display:inline; }
     }
@@ -1085,7 +1085,7 @@
             ${inv.status === 'pending' ? `<button class="btn btn-success btn-sm" onclick="openPayment('${inv.id}')">💳 ${paidAmt > 0 ? 'Bayar Lagi' : 'Lunasi'}</button>` : ''}
             ${inv.status === 'pending' ? `<button class="btn btn-ghost btn-sm" onclick="openEditInvoice('${inv.id}')">✏️<span class="inv-m-only"> Edit</span></button>` : ''}
             <button class="btn btn-ghost btn-sm" onclick="viewInvoice('${inv.id}',this)">👁<span class="inv-m-only"> Detail</span></button>
-            <button class="btn btn-danger btn-sm" onclick="deleteInvoice('${inv.id}')" title="Hapus Faktur">🗑<span class="inv-m-only"> Hapus</span></button>
+            <button class="btn btn-danger btn-sm" onclick="deleteInvoice('${inv.id}')" title="Hapus Faktur" aria-label="Hapus Faktur">🗑</button>
           </div>
         </td>
       </tr>`;
