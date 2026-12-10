@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="id">
 <head>
   <meta charset="UTF-8">
@@ -6,35 +6,153 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Dashboard - StokManager</title>
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/theme-v2.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
   <style>
-    .top-product-bar { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
-    .top-product-bar .bar-bg { flex: 1; height: 8px; background: #e2e8f0; border-radius: 4px; overflow: hidden; }
-    .top-product-bar .bar-fill { height: 100%; background: var(--primary); border-radius: 4px; transition: width .5s; }
-    .top-product-bar .bar-label { font-size: 13px; font-weight: 600; min-width: 44px; text-align: right; }
+    /* ---- Dashboard (tema v2) ---- */
+    .hello { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .hello-sun { font-size: 26px; line-height: 1; }
+    .hello h1 { font-size: 24px; font-weight: 800; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .hello p { font-size: 12.5px; color: var(--text-muted); }
+
+    /* KPI */
+    .kpi-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; margin-bottom: 20px; }
+    .kpi {
+      position: relative; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 18px; padding: 18px 18px 16px; display: flex; flex-direction: column; min-height: 196px;
+    }
+    .kpi-ico {
+      width: 46px; height: 46px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      background: var(--brand-soft); color: var(--brand);
+    }
+    .kpi-ico svg { width: 22px; height: 22px; }
+    .kpi-go {
+      position: absolute; top: 16px; right: 16px; width: 34px; height: 34px; border-radius: 50%;
+      border: 1px solid var(--border); display: flex; align-items: center; justify-content: center;
+      color: var(--ink); text-decoration: none; font-size: 15px; transition: all .15s;
+    }
+    .kpi-go:hover { background: var(--ink); color: #fff; border-color: var(--ink); }
+    .kpi-label { margin-top: auto; padding-top: 18px; font-size: 14px; color: #3F3F46; }
+    .kpi-value { font-size: 26px; font-weight: 800; letter-spacing: -.02em; margin: 4px 0 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .kpi-value.long { font-size: 18px; }
+    .kpi-foot { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: #52525B; flex-wrap: wrap; }
+
+    .kpi.dark { background: var(--ink); border-color: var(--ink); color: #fff; }
+    .kpi.dark .kpi-ico { background: var(--ink-3); color: #fff; }
+    .kpi.dark .kpi-go { border-color: rgba(255,255,255,.18); color: #fff; }
+    .kpi.dark .kpi-go:hover { background: var(--brand); border-color: var(--brand); }
+    .kpi.dark .kpi-label, .kpi.dark .kpi-foot { color: #D4D4D8; }
+    .kpi.dark .pill-up   { background: rgba(34,197,94,.14); color: #4ADE80; }
+    .kpi.dark .pill-down { background: rgba(249,115,22,.16); color: #FDBA74; }
+    .kpi.dark .pill-flat { background: rgba(255,255,255,.1); color: #E4E4E7; }
+
+    .kpi.alert .kpi-ico { background: var(--brand); color: #fff; }
+
+    /* Grid baris */
+    .row-2 { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr); gap: 20px; margin-bottom: 20px; }
+    .row-3 { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
+
+    /* Revenue */
+    .rev-head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 20px 22px 0; }
+    .rev-head h3 { font-size: 16px; font-weight: 700; }
+    .rev-total { font-size: 24px; font-weight: 800; letter-spacing: -.02em; }
+    .rev-head select {
+      margin-left: auto; width: auto; height: 38px; padding: 0 12px; border-radius: 10px;
+      border: 1px solid var(--border); background: #fff; font-size: 13px; color: var(--ink);
+    }
+    #rev-delta { display: inline-flex; align-items: center; gap: 8px; }
+    .rev-card { display: flex; flex-direction: column; }
+    .rev-chart { position: relative; flex: 1; min-height: 280px; padding: 8px 14px 16px; }
+    .legend { display: flex; gap: 18px; padding: 12px 22px 0; font-size: 12.5px; color: #3F3F46; }
+    .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+
+    /* Stok kritis */
+    .crit-summary { display: flex; gap: 10px; margin-bottom: 14px; }
+    .crit-box { flex: 1; border-radius: 14px; padding: 12px 14px; background: #F6F6F7; }
+    .crit-box b { display: block; font-size: 22px; font-weight: 800; line-height: 1.1; }
+    .crit-box span { font-size: 12px; color: var(--text-muted); }
+    .crit-box.out { background: var(--ink); color: #fff; }
+    .crit-box.out span { color: #A1A1AA; }
+    .crit-item { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid #F1F1F2; }
+    .crit-item:first-child { border-top: none; }
+    .crit-name { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .crit-meta { font-size: 11.5px; color: var(--text-muted); }
+    .crit-bar { height: 5px; border-radius: 3px; background: #EFEFF1; margin-top: 6px; overflow: hidden; }
+    .crit-bar > div { height: 100%; border-radius: 3px; background: var(--wait); }
+    .crit-item.out .crit-bar > div { background: var(--brand); }
+    .crit-qty { font-size: 13px; font-weight: 700; white-space: nowrap; color: var(--wait); }
+    .crit-item.out .crit-qty { color: var(--brand); }
+
+    /* Faktur terbaru */
+    .inv-no { font-weight: 700; font-size: 13px; }
+    .inv-date-m { display: none; font-size: 11.5px; color: var(--text-muted); }
+    .inv-toko { font-size: 12px; color: var(--text-muted); max-width: 220px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    /* Daftar ranking */
+    .rank-item { display: flex; align-items: center; gap: 12px; padding: 9px 0; border-top: 1px solid #F1F1F2; }
+    .rank-item:first-child { border-top: none; }
+    .rank-no {
+      width: 30px; height: 30px; border-radius: 50%; flex-shrink: 0;
+      background: #F3F3F4; color: #3F3F46; font-size: 12px; font-weight: 700;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .rank-item:nth-child(1) .rank-no { background: var(--brand); color: #fff; }
+    .rank-item:nth-child(2) .rank-no, .rank-item:nth-child(3) .rank-no { background: var(--ink); color: #fff; }
+    .rank-name { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .rank-sub { font-size: 11.5px; color: var(--text-muted); }
+    .rank-val { font-size: 13px; font-weight: 700; white-space: nowrap; text-align: right; }
+    .rank-bar { height: 5px; border-radius: 3px; background: #EFEFF1; margin-top: 6px; overflow: hidden; }
+    .rank-bar > div { height: 100%; border-radius: 3px; background: var(--ink); transition: width .5s; }
+    .rank-item:nth-child(1) .rank-bar > div { background: var(--brand); }
+
+    .muted-center { text-align: center; color: var(--text-muted); padding: 26px 0; font-size: 13px; }
+
+    @media (max-width: 1400px) {
+      .kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .row-3 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+      .row-3 > :first-child { grid-column: 1 / -1; }
+    }
+    @media (max-width: 1100px) {
+      .row-2 { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (max-width: 768px) {
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+      .kpi { min-height: 0; padding: 14px; }
+      .kpi-ico { width: 38px; height: 38px; }
+      .kpi-go { width: 30px; height: 30px; top: 12px; right: 12px; }
+      .kpi-value { font-size: 20px; }
+      .kpi.dark { grid-column: 1 / -1; }
+      .row-3 { grid-template-columns: minmax(0, 1fr); }
+      .hello h1 { font-size: 17px; }
+      .hello-sun, .hello p, .btn-dark .btn-txt { display: none; }
+      .btn-dark { padding: 0 11px; }
+      .rev-head select { margin-left: 0; }
+      .rev-chart { min-height: 230px; }
+      #recent-invoices td:nth-child(2), .row-3 thead th:nth-child(2) { display: none; }
+      .inv-date-m { display: block; }
+      .inv-toko { max-width: 150px; }
+      body.ui-v2 .row-3 td, body.ui-v2 .row-3 th { padding: 10px 12px; }
+    }
   </style>
 </head>
-<body>
+<body class="ui-v2">
 <div class="layout">
   <!-- SIDEBAR -->
   <aside class="sidebar">
     <div class="sidebar-logo">
-      <div class="logo-icon"><img src="logo.png" alt="UD.DIANA" style="width:100%;height:auto;object-fit:contain;border-radius:6px;"></div>
-      <h2>UD.DIANA</h2>
-      <span>Sistem Manajemen Stok</span>
+      <div class="logo-icon"><img src="img/logo-mark.png" alt="DIANA"></div>
+      <div>
+        <h2>DIANA KOSMETIK</h2>
+        <span>Sistem Manajemen Stok</span>
+      </div>
     </div>
     <nav class="sidebar-nav">
       <div class="nav-label">Menu Utama</div>
-      <a href="index.html" class="nav-item active">
-        <span class="nav-icon">🏠</span> Dashboard
-      </a>
-      <a href="products.html" class="nav-item">
-        <span class="nav-icon">📦</span> Produk
-      </a>
-      <a href="customers.html" class="nav-item">
-        <span class="nav-icon">👥</span> Customers
-      </a>
+      <a href="index.html" class="nav-item active"><span class="nav-icon">🏠</span> Dashboard</a>
+      <a href="products.html" class="nav-item"><span class="nav-icon">📦</span> Produk</a>
+      <a href="customers.html" class="nav-item"><span class="nav-icon">👥</span> Customers</a>
       <div class="nav-label">Transaksi</div>
       <a href="invoices.html" class="nav-item"><span class="nav-icon">🧾</span> Faktur Penjualan</a>
       <a href="verify-invoices.html" class="nav-item"><span class="nav-icon">✅</span> Verifikasi Faktur</a>
@@ -61,56 +179,95 @@
   <!-- MAIN -->
   <div class="main">
     <header class="topbar">
-      <div class="topbar-title">
-        <h1>Dashboard</h1>
-        <p id="today-date">Memuat...</p>
+      <div class="hello">
+        <span class="hello-sun">☀️</span>
+        <div style="min-width:0">
+          <h1 id="hello-name">Halo 👋</h1>
+          <p id="today-date">Memuat...</p>
+        </div>
       </div>
       <div class="topbar-right">
-        <button class="btn-icon" onclick="loadDashboard()" title="Refresh">🔄</button>
-        <div class="user-avatar">A</div>
+        <button class="btn-icon" onclick="loadDashboard()" title="Muat ulang">🔄</button>
+        <a href="invoices.html" class="btn btn-dark"><span class="plus">+</span><span class="btn-txt">Buat Faktur</span></a>
       </div>
     </header>
 
     <main class="page">
-      <!-- STAT CARDS -->
-      <div class="stats-grid">
-        <div class="stat-card">
-          <div class="stat-icon blue">📦</div>
-          <div class="stat-info">
-            <p>Total Produk</p>
-            <h3 id="stat-total-products">—</h3>
-            <small>produk aktif</small>
+      <!-- KPI -->
+      <div class="kpi-grid">
+        <div class="kpi dark">
+          <div class="kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16l-1.5 12.5a1.5 1.5 0 0 1-1.5 1.5H7a1.5 1.5 0 0 1-1.5-1.5z"/><path d="M8.5 7a3.5 3.5 0 0 1 7 0"/></svg></div>
+          <a class="kpi-go" href="invoices.html" title="Faktur Penjualan">↗</a>
+          <div class="kpi-label">Penjualan Hari Ini</div>
+          <div class="kpi-value" id="stat-today-sales">—</div>
+          <div class="kpi-foot"><span id="stat-today-delta"></span><span id="stat-today-invoices">0 faktur</span></div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/><path d="M7 15h3"/></svg></div>
+          <a class="kpi-go" href="products.html" title="Produk">↗</a>
+          <div class="kpi-label">Nilai Stok</div>
+          <div class="kpi-value" id="stat-stock-value">—</div>
+          <div class="kpi-foot"><span class="pill pill-flat">estimasi</span><span>harga jual × stok</span></div>
+        </div>
+        <div class="kpi alert">
+          <div class="kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4 2.5 20h19z"/><path d="M12 10v4.5"/><path d="M12 17.5h.01"/></svg></div>
+          <a class="kpi-go" href="restock.html" data-super-admin-link title="Perlu Restock">↗</a>
+          <div class="kpi-label">Stok Menipis</div>
+          <div class="kpi-value"><span id="stat-low-stock">—</span> <small style="font-size:14px;font-weight:600;color:var(--text-muted)">produk</small></div>
+          <div class="kpi-foot"><span class="pill pill-down" id="stat-out-stock">0 habis</span><span>stok ≤ minimum</span></div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></div>
+          <a class="kpi-go" href="verify-invoices.html" title="Verifikasi Faktur">↗</a>
+          <div class="kpi-label">Menunggu Verifikasi</div>
+          <div class="kpi-value"><span id="stat-pending-verif">—</span> <small style="font-size:14px;font-weight:600;color:var(--text-muted)">faktur</small></div>
+          <div class="kpi-foot"><span class="pill pill-flat">dari sales</span><span>perlu dicek admin</span></div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9z"/><path d="m4 7.5 8 4.5 8-4.5"/><path d="M12 12v9"/></svg></div>
+          <a class="kpi-go" href="products.html" title="Produk">↗</a>
+          <div class="kpi-label">Total Produk</div>
+          <div class="kpi-value"><span id="stat-total-products">—</span> <small style="font-size:14px;font-weight:600;color:var(--text-muted)">SKU</small></div>
+          <div class="kpi-foot"><span class="pill pill-flat">aktif</span><span>di katalog</span></div>
+        </div>
+      </div>
+
+      <!-- PENJUALAN + STOK KRITIS -->
+      <div class="row-2">
+        <div class="card rev-card">
+          <div class="rev-head">
+            <h3>Penjualan</h3>
+            <span class="rev-total" id="rev-total">—</span>
+            <span id="rev-delta"></span>
+            <select id="rev-period" onchange="loadDailySales()">
+              <option value="7">7 hari</option>
+              <option value="14" selected>14 hari</option>
+              <option value="30">30 hari</option>
+            </select>
+          </div>
+          <div class="legend">
+            <span><i style="background:var(--brand)"></i>Periode ini</span>
+            <span><i style="background:#A1A1AA"></i>Periode sebelumnya</span>
+          </div>
+          <div class="rev-chart">
+            <canvas id="chart-daily-sales"></canvas>
           </div>
         </div>
-        <div class="stat-card">
-          <div class="stat-icon green">💰</div>
-          <div class="stat-info">
-            <p>Nilai Stok</p>
-            <h3 id="stat-stock-value" style="font-size:16px">—</h3>
-            <small>estimasi harga jual</small>
+
+        <div class="card">
+          <div class="card-header">
+            <h3>Stok Kritis</h3>
+            <a href="products.html" class="btn btn-ghost btn-sm">Kelola</a>
           </div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-icon yellow">⚠️</div>
-          <div class="stat-info">
-            <p>Stok Menipis</p>
-            <h3 id="stat-low-stock">—</h3>
-            <small>produk perlu restok</small>
-          </div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-icon purple">🧾</div>
-          <div class="stat-info">
-            <p>Penjualan Hari Ini</p>
-            <h3 id="stat-today-sales" style="font-size:16px">—</h3>
-            <small id="stat-today-invoices">0 faktur</small>
+          <div class="card-body">
+            <p class="text-muted" style="font-size:12px;margin:-6px 0 12px">Produk terlaris 14 hari terakhir dengan stok di bawah 12 pcs</p>
+            <div id="low-stock-list"><p class="muted-center">Memuat...</p></div>
           </div>
         </div>
       </div>
 
-      <!-- MAIN GRID -->
-      <div class="dashboard-grid">
-        <!-- RECENT INVOICES -->
+      <!-- FAKTUR TERBARU + TERLARIS -->
+      <div class="row-3">
         <div class="card">
           <div class="card-header">
             <h3>Faktur Terbaru</h3>
@@ -120,83 +277,32 @@
             <table>
               <thead>
                 <tr>
-                  <th>No. Faktur</th>
-                  <th>Pelanggan</th>
+                  <th>Faktur</th>
                   <th>Tanggal</th>
-                  <th>Total</th>
+                  <th class="text-right">Total</th>
                   <th>Status</th>
                 </tr>
               </thead>
               <tbody id="recent-invoices">
-                <tr><td colspan="5" class="text-center text-muted" style="padding:30px">Memuat data...</td></tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        <!-- LOW STOCK ALERTS -->
-        <div class="card">
-          <div class="card-header">
-            <h3>⚠ Alert Stok Rendah</h3>
-            <a href="products.html" class="btn btn-ghost btn-sm">Kelola</a>
-          </div>
-          <div class="card-body">
-            <p class="text-muted" style="font-size:12px;margin:-4px 0 10px">Produk terlaris 14 hari terakhir dengan stok di bawah 12 pcs</p>
-            <div id="low-stock-list">
-              <p class="text-muted text-center" style="padding:20px">Memuat...</p>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- DAILY SALES -->
-      <div class="card mt-12" style="margin-top:20px">
-        <div class="card-header">
-          <h3>📈 Penjualan Harian</h3>
-          <span class="text-muted" style="font-size:12px">14 hari terakhir</span>
-        </div>
-        <div class="card-body">
-          <div style="position:relative;height:240px">
-            <canvas id="chart-daily-sales"></canvas>
-          </div>
-        </div>
-      </div>
-
-      <!-- BEST SELLERS -->
-      <div class="dashboard-grid mt-12" style="margin-top:20px">
-        <!-- BEST SELLERS THIS WEEK -->
-        <div class="card">
-          <div class="card-header">
-            <h3>🔥 Produk Terlaris Minggu Ini</h3>
-          </div>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>#</th>
-                  <th>Produk</th>
-                  <th class="text-right">Qty Terjual</th>
-                  <th class="text-right">Omzet</th>
-                </tr>
-              </thead>
-              <tbody id="best-sellers-week">
                 <tr><td colspan="4" class="text-center text-muted" style="padding:30px">Memuat data...</td></tr>
               </tbody>
             </table>
           </div>
         </div>
 
-        <!-- BEST SELLERS ALL-TIME -->
         <div class="card">
           <div class="card-header">
-            <h3>🏆 Produk Terlaris</h3>
-            <span class="text-muted" style="font-size:12px">Sepanjang waktu</span>
+            <h3>Terlaris Minggu Ini</h3>
+            <span class="text-muted" style="font-size:12px">sejak Senin</span>
           </div>
-          <div class="card-body">
-            <div id="best-sellers-alltime">
-              <p class="text-muted text-center" style="padding:20px">Memuat...</p>
-            </div>
+          <div class="card-body" id="best-sellers-week"><p class="muted-center">Memuat...</p></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3>Terlaris Sepanjang Waktu</h3>
           </div>
+          <div class="card-body" id="best-sellers-alltime"><p class="muted-center">Memuat...</p></div>
         </div>
       </div>
     </main>
@@ -210,6 +316,47 @@
   document.getElementById('today-date').textContent =
     new Intl.DateTimeFormat('id-ID', { weekday:'long', day:'2-digit', month:'long', year:'numeric' }).format(new Date());
 
+  // Tanggal LOKAL (WIB), bukan toISOString() yang UTC — sebelum jam 07:00
+  // WIB toISOString() masih menunjuk tanggal kemarin
+  function localISO(d) {
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+  function daysAgoISO(n) { const d = new Date(); d.setDate(d.getDate() - n); return localISO(d); }
+
+  // Ambil semua baris (bypass batas 1000 baris PostgREST). build = fungsi yang
+  // mengembalikan query baru tiap halaman
+  async function fetchAllRows(build) {
+    let all = [], from = 0;
+    const CHUNK = 1000;
+    while (true) {
+      const { data, error } = await build().range(from, from + CHUNK - 1);
+      if (error) throw error;
+      if (!data?.length) break;
+      all = all.concat(data);
+      if (data.length < CHUNK) break;
+      from += CHUNK;
+    }
+    return all;
+  }
+
+  // Pill persentase naik/turun. prev 0 → tidak ada pembanding
+  function deltaPill(now, prev, suffix) {
+    if (!prev) return now ? `<span class="pill pill-flat">baru ${suffix}</span>` : '';
+    const pct = (now - prev) / prev * 100;
+    const txt = `${Math.abs(pct).toLocaleString('id-ID', { maximumFractionDigits: 1 })}%`;
+    if (Math.abs(pct) < 0.05) return `<span class="pill pill-flat">= ${suffix}</span>`;
+    return pct > 0
+      ? `<span class="pill pill-up">▲ ${txt}</span>`
+      : `<span class="pill pill-down">▼ ${txt}</span>`;
+  }
+
+  function shortRp(v) {
+    if (v >= 1e9) return (v / 1e9).toLocaleString('id-ID', { maximumFractionDigits: 1 }) + 'M';
+    if (v >= 1e6) return (v / 1e6).toLocaleString('id-ID', { maximumFractionDigits: 1 }) + 'jt';
+    if (v >= 1e3) return (v / 1e3).toLocaleString('id-ID', { maximumFractionDigits: 0 }) + 'rb';
+    return String(v);
+  }
+
   async function loadDashboard() {
     await Promise.all([loadStats(), loadRecentInvoices(), loadLowStock(), loadDailySales(), loadBestSellersWeek(), loadBestSellersAllTime()]);
   }
@@ -219,72 +366,80 @@
     const day = d.getDay(); // 0=Minggu, 1=Senin, ... 6=Sabtu
     const diff = day === 0 ? 6 : day - 1; // jumlah hari sejak Senin
     d.setDate(d.getDate() - diff);
-    return d.toISOString().split('T')[0];
+    return localISO(d);
   }
 
   async function loadStats() {
     try {
-      // Total products
-      const { count: totalProducts } = await supabase
-        .from('products').select('*', { count: 'exact', head: true })
-        .eq('is_active', true);
-      document.getElementById('stat-total-products').textContent = totalProducts || 0;
+      // Produk aktif — dipaginasi. Dulu 1 query tanpa .range() → diam-diam
+      // cuma 1000 produk pertama yang dihitung (nilai stok & stok menipis kurang)
+      const products = await fetchAllRows(() => supabase
+        .from('products').select('price, stock_quantity, min_stock').eq('is_active', true).order('id'));
+      document.getElementById('stat-total-products').textContent = products.length.toLocaleString('id-ID');
 
-      // Stock value
-      const { data: products } = await supabase
-        .from('products').select('price, stock_quantity').eq('is_active', true);
-      const stockValue = (products || []).reduce((s, p) => s + (p.price * p.stock_quantity), 0);
-      document.getElementById('stat-stock-value').textContent = formatCurrency(stockValue);
+      const stockValue = products.reduce((s, p) => s + (Number(p.price) * Number(p.stock_quantity)), 0);
+      const sv = document.getElementById('stat-stock-value');
+      sv.textContent = formatCurrency(stockValue);
+      sv.title = sv.textContent;
+      sv.classList.toggle('long', sv.textContent.length > 13);
 
-      const { data: lowProds } = await supabase
-        .from('products').select('id, stock_quantity, min_stock').eq('is_active', true);
-      const lowCount = (lowProds || []).filter(p => p.stock_quantity <= p.min_stock).length;
-      document.getElementById('stat-low-stock').textContent = lowCount;
+      const low = products.filter(p => p.stock_quantity <= p.min_stock);
+      document.getElementById('stat-low-stock').textContent = low.length.toLocaleString('id-ID');
+      document.getElementById('stat-out-stock').textContent = `${low.filter(p => p.stock_quantity <= 0).length} habis`;
 
-      // Today's sales
-      const today = todayISO();
-      const { data: todayInvs } = await supabase
-        .from('invoices').select('total')
-        .eq('invoice_date', today)
+      // Penjualan hari ini vs kemarin (tanggal lokal)
+      const today = localISO(new Date()), yesterday = daysAgoISO(1);
+      const { data: invs } = await supabase
+        .from('invoices').select('invoice_date, total')
+        .in('invoice_date', [today, yesterday])
         .neq('status', 'cancelled');
-      const todaySales = (todayInvs || []).reduce((s, i) => s + Number(i.total), 0);
-      document.getElementById('stat-today-sales').textContent = formatCurrency(todaySales);
-      document.getElementById('stat-today-invoices').textContent = `${(todayInvs || []).length} faktur`;
+      const todayInvs = (invs || []).filter(i => i.invoice_date === today);
+      const sumToday = todayInvs.reduce((s, i) => s + Number(i.total), 0);
+      const sumYday = (invs || []).filter(i => i.invoice_date === yesterday).reduce((s, i) => s + Number(i.total), 0);
+      const ts = document.getElementById('stat-today-sales');
+      ts.textContent = formatCurrency(sumToday);
+      ts.classList.toggle('long', ts.textContent.length > 13);
+      document.getElementById('stat-today-invoices').textContent = `${todayInvs.length} faktur · vs kemarin`;
+      document.getElementById('stat-today-delta').innerHTML = deltaPill(sumToday, sumYday, 'hari ini');
+
+      const { count: pendingVerif } = await supabase
+        .from('invoices').select('id', { count: 'exact', head: true })
+        .eq('verification_status', 'pending').neq('status', 'cancelled');
+      document.getElementById('stat-pending-verif').textContent = (pendingVerif || 0).toLocaleString('id-ID');
     } catch (e) { console.error(e); }
   }
 
   async function loadRecentInvoices() {
     const { data, error } = await supabase
-      .from('invoices').select('*').order('created_at', { ascending: false }).limit(8);
+      .from('invoices').select('invoice_number, customer_name, store_name, invoice_date, total, status')
+      .order('created_at', { ascending: false }).limit(8);
 
     const tbody = document.getElementById('recent-invoices');
     if (error || !data?.length) {
-      tbody.innerHTML = `<tr><td colspan="5" class="text-center text-muted" style="padding:30px">Belum ada faktur</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="4" class="text-center text-muted" style="padding:30px">Belum ada faktur</td></tr>`;
       return;
     }
 
-    const statusLabel = { paid: ['Lunas', 'success'], pending: ['Pending', 'warning'], cancelled: ['Dibatalkan', 'danger'] };
-    tbody.innerHTML = data.map(inv => {
-      const [label, color] = statusLabel[inv.status] || ['—', 'gray'];
-      return `<tr>
-        <td><strong>${escapeHtml(inv.invoice_number)}</strong></td>
-        <td>${escapeHtml(inv.customer_name)}</td>
-        <td>${formatDate(inv.invoice_date)}</td>
-        <td class="text-right font-bold">${formatCurrency(inv.total)}</td>
-        <td><span class="badge badge-${color}">${label}</span></td>
-      </tr>`;
-    }).join('');
+    const statusLabel = { paid: 'Lunas', pending: 'Belum Lunas', cancelled: 'Dibatalkan' };
+    tbody.innerHTML = data.map(inv => `<tr>
+        <td>
+          <div class="inv-no">${escapeHtml(inv.invoice_number)}</div>
+          <div class="inv-toko">${escapeHtml(namaTokoFaktur(inv.store_name, inv.customer_name))}</div>
+          <div class="inv-date-m">${formatDate(inv.invoice_date)}</div>
+        </td>
+        <td style="white-space:nowrap">${formatDate(inv.invoice_date)}</td>
+        <td class="text-right font-bold" style="white-space:nowrap">${formatCurrency(inv.total)}</td>
+        <td><span class="status-txt status-${escapeHtml(inv.status)}">${statusLabel[inv.status] || '—'}</span></td>
+      </tr>`).join('');
   }
 
   async function loadLowStock() {
     const container = document.getElementById('low-stock-list');
     const THRESHOLD = 12;
-    const twoWeeksAgo = new Date();
-    twoWeeksAgo.setDate(twoWeeksAgo.getDate() - 14);
-    const fromDate = twoWeeksAgo.toISOString().split('T')[0];
+    const fromDate = daysAgoISO(14);
 
-    // Ambil semua item terjual 14 hari terakhir (invoice pending/paid, bukan cancelled,
-    // dan verification_status approved/belum diverifikasi — bukan yang ditolak)
+    // Item terjual 14 hari terakhir (faktur bukan cancelled, verifikasi
+    // approved/belum diverifikasi — bukan yang ditolak)
     const { data: invoices } = await supabase
       .from('invoices')
       .select('invoice_items(product_id, product_name, quantity)')
@@ -303,7 +458,7 @@
 
     const productIds = Object.keys(soldByProduct);
     if (!productIds.length) {
-      container.innerHTML = `<div class="empty-state"><div class="empty-icon">✅</div><h4>Belum Ada Penjualan</h4><p>Belum ada transaksi dalam 14 hari terakhir</p></div>`;
+      container.innerHTML = `<div class="empty-state" style="padding:30px 10px"><div class="empty-icon">✅</div><h4>Belum Ada Penjualan</h4><p>Belum ada transaksi dalam 14 hari terakhir</p></div>`;
       return;
     }
 
@@ -312,7 +467,7 @@
     const stockById = {};
     (prodStock || []).forEach(p => { stockById[p.id] = p; });
 
-    const alerts = productIds
+    const all = productIds
       .map(pid => ({
         name: soldByProduct[pid].name,
         qtySold: soldByProduct[pid].qty,
@@ -320,29 +475,34 @@
         unit: stockById[pid]?.unit || 'pcs',
       }))
       .filter(x => x.stock !== undefined && x.stock < THRESHOLD)
-      .sort((a, b) => b.qtySold - a.qtySold)
-      .slice(0, 8);
+      .sort((a, b) => b.qtySold - a.qtySold);
 
-    if (!alerts.length) {
-      container.innerHTML = `<div class="empty-state"><div class="empty-icon">✅</div><h4>Semua Aman</h4><p>Tidak ada produk terlaris dengan stok di bawah ${THRESHOLD} pcs</p></div>`;
+    if (!all.length) {
+      container.innerHTML = `<div class="empty-state" style="padding:30px 10px"><div class="empty-icon">✅</div><h4>Semua Aman</h4><p>Tidak ada produk terlaris dengan stok di bawah ${THRESHOLD} pcs</p></div>`;
       return;
     }
 
-    container.innerHTML = `<div class="alert-list">${alerts.map(a => `
-      <div class="alert-item ${a.stock <= 0 ? 'out-of-stock' : ''}">
-        <div>
-          <div class="alert-item-name">${escapeHtml(a.name)}</div>
-          <div class="alert-item-meta">Terjual ${a.qtySold} pcs / 14 hari</div>
-        </div>
-        <div class="stock-number ${a.stock <= 0 ? 'stock-low' : 'stock-warn'}">
-          ${a.stock} ${a.unit}
-        </div>
-      </div>`).join('')}
-    </div>`;
+    const habis = all.filter(a => a.stock <= 0).length;
+    const alerts = all.slice(0, 6);
+    container.innerHTML = `
+      <div class="crit-summary">
+        <div class="crit-box out"><b>${habis}</b><span>stok habis</span></div>
+        <div class="crit-box"><b>${all.length - habis}</b><span>hampir habis</span></div>
+      </div>
+      ${alerts.map(a => `
+        <div class="crit-item ${a.stock <= 0 ? 'out' : ''}">
+          <div style="flex:1;min-width:0">
+            <div class="crit-name">${escapeHtml(a.name)}</div>
+            <div class="crit-meta">Terjual ${a.qtySold} pcs / 14 hari</div>
+            <div class="crit-bar"><div style="width:${Math.max(4, Math.min(100, a.stock / THRESHOLD * 100)).toFixed(0)}%"></div></div>
+          </div>
+          <div class="crit-qty">${a.stock <= 0 ? 'Habis' : `${a.stock} ${escapeHtml(a.unit)}`}</div>
+        </div>`).join('')}
+      ${all.length > alerts.length ? `<div class="crit-meta" style="text-align:center;padding-top:10px">+${all.length - alerts.length} produk lain</div>` : ''}`;
   }
 
   async function loadBestSellersWeek() {
-    const tbody = document.getElementById('best-sellers-week');
+    const box = document.getElementById('best-sellers-week');
     const monday = getMondayISO();
 
     const { data: invoices } = await supabase
@@ -362,42 +522,36 @@
       });
     });
 
-    const ranked = Object.values(byProduct).sort((a, b) => b.qty - a.qty).slice(0, 10);
-
+    const ranked = Object.values(byProduct).sort((a, b) => b.qty - a.qty).slice(0, 8);
     if (!ranked.length) {
-      tbody.innerHTML = `<tr><td colspan="4" class="text-center text-muted" style="padding:30px">Belum ada penjualan minggu ini</td></tr>`;
+      box.innerHTML = `<p class="muted-center">Belum ada penjualan minggu ini</p>`;
       return;
     }
 
-    tbody.innerHTML = ranked.map((p, i) => `<tr>
-      <td class="text-muted">${i + 1}</td>
-      <td>${escapeHtml(p.name)}</td>
-      <td class="text-right font-bold">${p.qty} pcs</td>
-      <td class="text-right">${formatCurrency(p.omzet)}</td>
-    </tr>`).join('');
+    box.innerHTML = ranked.map((p, i) => `
+      <div class="rank-item">
+        <div class="rank-no">${i + 1}</div>
+        <div style="flex:1;min-width:0">
+          <div class="rank-name">${escapeHtml(p.name)}</div>
+          <div class="rank-sub">${p.qty} pcs terjual</div>
+        </div>
+        <div class="rank-val">${formatCurrency(p.omzet)}</div>
+      </div>`).join('');
   }
 
   async function loadBestSellersAllTime() {
-    const container = document.getElementById('best-sellers-alltime');
+    const box = document.getElementById('best-sellers-alltime');
 
-    // Ambil SEMUA faktur (bukan cuma minggu/hari ini) — pakai pagination loop
-    // buat bypass limit 1000 baris default PostgREST.
-    let all = [], from = 0, CHUNK = 1000;
-    while (true) {
-      const { data } = await supabase
-        .from('invoices')
-        .select('status, verification_status, invoice_items(product_id, product_name, quantity)')
-        .range(from, from + CHUNK - 1);
-      if (!data?.length) break;
-      all = all.concat(data);
-      if (data.length < CHUNK) break;
-      from += CHUNK;
-    }
+    // Semua faktur (bukan cuma minggu ini) — dipaginasi, bypass limit 1000
+    const all = await fetchAllRows(() => supabase
+      .from('invoices')
+      .select('status, verification_status, invoice_items(product_id, product_name, quantity)')
+      .order('id'));
 
     const byProduct = {};
     all.forEach(inv => {
       if (inv.status === 'cancelled') return;
-      if (inv.verification_status && inv.verification_status !== 'approved') return; // skip yang ditolak
+      if (inv.verification_status && inv.verification_status !== 'approved') return;
       (inv.invoice_items || []).forEach(it => {
         if (!it.product_id) return;
         if (!byProduct[it.product_id]) byProduct[it.product_id] = { name: it.product_name, qty: 0 };
@@ -405,74 +559,93 @@
       });
     });
 
-    const ranked = Object.values(byProduct).sort((a, b) => b.qty - a.qty).slice(0, 12);
-
+    const ranked = Object.values(byProduct).sort((a, b) => b.qty - a.qty).slice(0, 8);
     if (!ranked.length) {
-      container.innerHTML = `<div class="empty-state" style="padding:30px"><div class="empty-icon">🏆</div><h4>Belum Ada Penjualan</h4></div>`;
+      box.innerHTML = `<p class="muted-center">Belum ada penjualan</p>`;
       return;
     }
 
     const maxQty = ranked[0].qty || 1;
-    const medals = ['🥇', '🥈', '🥉'];
-    container.innerHTML = ranked.map((p, i) => `
-      <div class="top-product-bar">
-        <span style="font-size:16px;width:24px">${medals[i] || (i + 1) + '.'}</span>
+    box.innerHTML = ranked.map((p, i) => `
+      <div class="rank-item">
+        <div class="rank-no">${i + 1}</div>
         <div style="flex:1;min-width:0">
-          <div style="font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(p.name)}</div>
-          <div class="bar-bg"><div class="bar-fill" style="width:${(p.qty / maxQty * 100).toFixed(1)}%"></div></div>
+          <div class="rank-name">${escapeHtml(p.name)}</div>
+          <div class="rank-bar"><div style="width:${(p.qty / maxQty * 100).toFixed(1)}%"></div></div>
         </div>
-        <div class="bar-label">${p.qty}x</div>
-      </div>
-    `).join('');
+        <div class="rank-val">${p.qty.toLocaleString('id-ID')}<span class="rank-sub"> pcs</span></div>
+      </div>`).join('');
   }
 
   let dailySalesChart = null;
   async function loadDailySales() {
-    const DAYS = 14;
-    const from = new Date();
-    from.setDate(from.getDate() - (DAYS - 1));
-    const fromISO = from.toISOString().split('T')[0];
+    const DAYS = Number(document.getElementById('rev-period').value) || 14;
+    // Ambil 2× periode: periode ini + periode sebelumnya (pembanding)
+    const fromISO = daysAgoISO(DAYS * 2 - 1);
 
-    const { data: invoices } = await supabase
-      .from('invoices').select('invoice_date, total')
-      .gte('invoice_date', fromISO)
-      .neq('status', 'cancelled')
-      .or('verification_status.is.null,verification_status.eq.approved');
+    let invoices = [];
+    try {
+      invoices = await fetchAllRows(() => supabase
+        .from('invoices').select('invoice_date, total')
+        .gte('invoice_date', fromISO)
+        .neq('status', 'cancelled')
+        .or('verification_status.is.null,verification_status.eq.approved')
+        .order('id'));
+    } catch (e) { console.error(e); }
 
     const byDay = {};
-    for (let i = 0; i < DAYS; i++) {
-      const d = new Date(from);
-      d.setDate(d.getDate() + i);
-      byDay[d.toISOString().split('T')[0]] = 0;
-    }
-    (invoices || []).forEach(inv => {
+    for (let i = DAYS * 2 - 1; i >= 0; i--) byDay[daysAgoISO(i)] = 0;
+    invoices.forEach(inv => {
       const key = (inv.invoice_date || '').slice(0, 10);
       if (key in byDay) byDay[key] += Number(inv.total);
     });
 
-    const labels = Object.keys(byDay).map(d => {
-      const [, m, dd] = d.split('-');
-      return `${dd}/${m}`;
-    });
-    const values = Object.values(byDay);
+    const keys = Object.keys(byDay);
+    const prevKeys = keys.slice(0, DAYS), curKeys = keys.slice(DAYS);
+    const cur = curKeys.map(k => byDay[k]);
+    const prev = prevKeys.map(k => byDay[k]);
+    const sumCur = cur.reduce((a, b) => a + b, 0), sumPrev = prev.reduce((a, b) => a + b, 0);
+
+    document.getElementById('rev-total').textContent = formatCurrency(sumCur);
+    document.getElementById('rev-delta').innerHTML = sumPrev
+      ? deltaPill(sumCur, sumPrev, '') + `<span class="text-muted" style="font-size:12px">vs ${DAYS} hari sebelumnya</span>`
+      : '';
+
+    const labels = curKeys.map(d => { const [, m, dd] = d.split('-'); return `${dd}/${m}`; });
 
     if (dailySalesChart) dailySalesChart.destroy();
     const ctx = document.getElementById('chart-daily-sales').getContext('2d');
+    const grad = ctx.createLinearGradient(0, 0, 0, 260);
+    grad.addColorStop(0, 'rgba(157,21,44,.22)');
+    grad.addColorStop(1, 'rgba(157,21,44,0)');
+
     dailySalesChart = new Chart(ctx, {
-      type: 'bar',
+      type: 'line',
       data: {
         labels,
-        datasets: [{ label: 'Penjualan', data: values, backgroundColor: '#2563eb', borderRadius: 4, maxBarThickness: 28 }],
+        datasets: [
+          { label: 'Periode ini', data: cur, borderColor: '#9D152C', backgroundColor: grad, fill: true,
+            tension: .4, borderWidth: 2.5, pointRadius: 0, pointHoverRadius: 5, pointBackgroundColor: '#9D152C' },
+          { label: 'Periode sebelumnya', data: prev, borderColor: '#A1A1AA', borderDash: [5, 5], fill: false,
+            tension: .4, borderWidth: 1.8, pointRadius: 0, pointHoverRadius: 4 },
+        ],
       },
       options: {
         responsive: true, maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
         plugins: {
           legend: { display: false },
-          tooltip: { callbacks: { label: ctx => formatCurrency(ctx.parsed.y) } },
+          tooltip: {
+            backgroundColor: '#141414', padding: 10, cornerRadius: 10,
+            callbacks: {
+              title: items => items.length ? `${curKeys[items[0].dataIndex].split('-').reverse().join('/')}` : '',
+              label: c => `${c.dataset.label}: ${formatCurrency(c.parsed.y)}`,
+            },
+          },
         },
         scales: {
-          y: { beginAtZero: true, ticks: { callback: v => v >= 1e6 ? (v / 1e6).toFixed(1) + 'jt' : (v / 1e3).toFixed(0) + 'rb' }, grid: { color: '#f1f5f9' } },
-          x: { grid: { display: false } },
+          y: { beginAtZero: true, border: { display: false }, ticks: { color: '#8B8B92', callback: v => shortRp(v) }, grid: { color: '#F1F1F2' } },
+          x: { border: { display: false }, ticks: { color: '#8B8B92', maxRotation: 0, autoSkipPadding: 10 }, grid: { display: false } },
         },
       },
     });
@@ -484,7 +657,17 @@
     .on('postgres_changes', { event: '*', schema: 'public', table: 'products' }, loadDashboard)
     .subscribe();
 
-  (async () => { const auth = await requireAdmin(); if (!auth) return; loadDashboard(); })();
+  (async () => {
+    const auth = await requireAdmin();
+    if (!auth) return;
+    const nama = (auth.profile.name || '').trim().split(/\s+/)[0];
+    document.getElementById('hello-name').textContent = nama ? `Halo, ${nama} 👋` : 'Halo 👋';
+    // Perlu Restock cuma untuk super_admin — admin biasa diarahkan ke Produk
+    if (auth.profile.role !== 'super_admin') {
+      document.querySelector('[data-super-admin-link]').href = 'products.html';
+    }
+    loadDashboard();
+  })();
 </script>
 <script>
   if ('serviceWorker' in navigator) {

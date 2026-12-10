@@ -88,7 +88,13 @@ Menu `data-super-admin` hanya tampil untuk `super_admin` (CSS + `body.is-super-a
 ```html
 <div class="layout">
   <aside class="sidebar">
-    <div class="sidebar-logo">...</div>
+    <div class="sidebar-logo">
+      <div class="logo-icon"><img src="img/logo-mark.png" alt="DIANA"></div>
+      <div>
+        <h2>DIANA KOSMETIK</h2>
+        <span>Sistem Manajemen Stok</span>
+      </div>
+    </div>
     <nav class="sidebar-nav">
       <div class="nav-label">Menu Utama</div>
       <a href="index.html" class="nav-item">🏠 Dashboard</a>
@@ -120,6 +126,12 @@ Menu `data-super-admin` hanya tampil untuk `super_admin` (CSS + `body.is-super-a
   </div>
 </div>
 ```
+
+### Tema V2 (hitam + merah marun logo) — PREVIEW, belum di main
+- **Sidebar & topbar** (semua halaman bersidebar) sudah tema baru, langsung di `css/style.css` — tidak perlu class apa pun. Warna `--brand: #9D152C` (diambil dari `logo2.png`) dan `--chrome-ink: #141414` di `:root`. `.sidebar` menimpa `--primary` jadi merah brand di dalam sidebar saja (avatar footer dari `auth.js` pakai inline `var(--primary)`). Tombol di `.topbar` ikut tema (`btn-primary` hitam, `btn-ghost`/`btn-secondary` bergaris); tombol di isi halaman **belum** diubah
+- Logo sidebar = `img/logo-mark.png` (huruf D dari `logo2.png`, latar transparan), markup `.sidebar-logo` sama di semua halaman (lihat Sidebar Layout). `logo.png` (kotak tosca "UD") tidak dipakai sidebar lagi
+- Emoji ikon menu dibuat abu-abu (`filter: grayscale(1)`), yang aktif tetap berwarna + garis merah di kiri. `updateSidebarUser()` memanggil `scrollSidebarToActive()` supaya menu aktif di bawah (Piutang, Pengaturan) tidak tertutup di layar laptop
+- **Isi halaman** tema baru: `css/theme-v2.css` dimuat setelah `style.css`, aktif kalau `<body class="ui-v2">` (di-scope ke `body.ui-v2`). Sudah dipakai `index.html` & `invoices.html`. Aturan warna: aksi utama (`btn-primary`) = **hitam**, pilihan/aktif/aksen (`--primary`) = **merah brand**, uang masuk (`btn-success`) = hijau. Status faktur pakai `<span class="st st-paid|st-pending|st-cancelled">` (titik + teks). Aturan tabel tema di-scope ke `.layout table` dan `#print-area` dikembalikan ke variabel lama — **jangan** pakai selector `body.ui-v2 table` polos, nanti tabel cetak dot matrix ikut berubah. Input yang memakai `var(--primary)` sebagai tanda "bisa diedit" (mis. Subtotal di `invoices.html`) jadi merah = terbaca error → timpa `--primary` ke `var(--ink)` di elemen itu. Status naik/turun/menunggu sengaja **bukan** merah brand (`--up` hijau, `--down` oranye, `--wait` amber) supaya "turun/habis" tidak tertukar dengan aksen brand. Migrasi isi halaman lain satu per satu: tambah `<link>` + class `ui-v2`
 
 ### Mobile Sidebar
 `auth.js` otomatis inject hamburger button ke `.topbar` dan overlay backdrop saat `updateSidebarUser()` dipanggil. Tidak perlu kode tambahan di halaman.
@@ -335,7 +347,7 @@ git push -u origin feat/nama-fitur
 - Print: nama **DIANA KOSMETIK**, layout dot matrix LQ-310
 - **Baris pembeli di print faktur = nama toko saja** lewat `namaTokoFaktur(store_name, customer_name)` di `utils.js` — nama customer cuma cadangan kalau nama toko kosong. Kalau belum ada kata jenis usaha (`JENIS_USAHA`: toko, tk, warung, apotek, salon, mart, cv, ud, dst.) ditambah `Toko ` di depan (`TOKO ` kalau nama huruf besar semua): `Astria Kosmetik` → `Toko Astria Kosmetik`, `Apotek Sehat` tetap. Singkatan `TK`/`Tk.` di **awal** nama ditulis lengkap (`Tk. Makmur` → `Toko Makmur`). Data di tabel tidak diubah, jadi faktur lama ikut
 - Tampilan lain yang menggabung customer + toko (modal Bayar, pilih customer, catatan ganti customer) lewat `namaCustomerToko(customer_name, store_name)` — tidak dobel kalau isinya sama, nama customer cuma kata umum (`TOKO`, `Bu`, `Pak` — `NAMA_UMUM`) → nama toko saja, semua kata (selain kata umum) yang satu ada di yang lain → yang lebih lengkap saja. Dibandingkan per kata utuh, bukan substring
-- **Tanda & filter cetak**: faktur yang `printed_at` masih NULL (dan bukan `cancelled`) diberi badge oranye **⚠️ Belum dicetak** di bawah nomor faktur; yang sudah dicetak tampil `🖨️ Nx`. Dropdown `filter-print` (Semua / Belum Dicetak / Sudah Dicetak) ikut lewat `applyInvoiceFilters()` — "Belum Dicetak" mengecualikan faktur batal. Setelah cetak, daftar dimuat ulang jadi faktur langsung keluar dari filter Belum Dicetak
+- **Tanda & filter cetak**: faktur yang `printed_at` masih NULL (dan bukan `cancelled`) diberi pill amber **Belum dicetak** (`.inv-flags`, bersama badge Toko baru) di bawah nomor faktur; yang sudah dicetak tampil teks kecil `🖨 Nx` di baris `.inv-meta` (bersama nama sales — teks biasa, bukan chip). Ikon di daftar faktur = SVG garis `INV_ICO`, bukan emoji. Tombol aksi laptop pakai slot grid tetap `[Bayar][Edit][Detail][Hapus]` (class `act-pay/act-edit/act-view/act-del`) supaya ikon sejajar di semua baris; di HP kembali flex. Dropdown `filter-print` (Semua / Belum Dicetak / Sudah Dicetak) ikut lewat `applyInvoiceFilters()` — "Belum Dicetak" mengecualikan faktur batal. Setelah cetak, daftar dimuat ulang jadi faktur langsung keluar dari filter Belum Dicetak
 - Kop print: baris `Telp/WA: 08xx-xxxx-xxxx` di bawah nama perusahaan, diambil dari `app_settings.catalog_whatsapp_number` (sama dengan nomor WA katalog, diedit di `settings.html` tab 🔗 Katalog Toko) — disimpan `628xxx`, dicetak `08xx`. Kosong = baris tidak dicetak (`loadCompanyPhone()`)
 - Auto-update harga jual produk saat approve faktur
 - **Import dari Teks WA** (tombol di form Buat Faktur, `openWaImport()`): admin tempel teks order WA (1 baris = 1 barang), `parseAndImportWaText()` parse tiap baris jadi qty+produk lalu panggil `addItemRow()` + `tomSelectInstances[id].setValue()` + `onQtyChange()` **yang sama dengan input manual** — bukan jalur baru ke `invoice_items`, cuma mengotomatisasi pengisian draft form. Qty: satuan `lusin/lsn/dz/dozen` dikonversi pasti ke pcs (×12), `pcs/pc/buah/biji/unit/botol/btl` dipakai apa adanya — dua ini dianggap pasti (posisi angka di awal/akhir baris sama-sama kena, cth "6 pcs Produk X" maupun "Produk X 6 pcs"). Satuan ambigu (`dus/box/karton/pack/pak`), notasi `x3`/`3x`, atau angka polos di akhir baris tanpa satuan tetap diisi sebagai perkiraan tapi ditandai `assumed=true`

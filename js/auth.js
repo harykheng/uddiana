@@ -91,6 +91,20 @@ function updateSidebarUser(profile) {
 
   initMobileSidebar();
   refreshReturPendingBadge();
+  scrollSidebarToActive();
+}
+
+// Menu aktif yang letaknya di bawah (Piutang, Laporan Sales, Pengaturan)
+// tertutup di layar laptop — gulung daftar menu supaya kelihatan.
+// Dipanggil setelah class is-super-admin dipasang (menu super_admin sudah tampil)
+function scrollSidebarToActive() {
+  const nav = document.querySelector('.sidebar-nav');
+  const item = nav && nav.querySelector('.nav-item.active');
+  if (!item) return;
+  const n = nav.getBoundingClientRect(), r = item.getBoundingClientRect();
+  if (r.bottom > n.bottom || r.top < n.top) {
+    nav.scrollTop += (r.top - n.top) - (n.height - r.height) / 2;
+  }
 }
 
 // Badge jumlah retur 'pending' di menu "Retur Barang" sidebar admin — retur dari
