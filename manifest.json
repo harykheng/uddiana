@@ -1,25 +1,31 @@
 {
   "name": "Diana Kosmetik",
-  "short_name": "UD Diana",
+  "short_name": "Diana",
   "description": "Sistem Manajemen Stok Diana Kosmetik",
   "start_url": "/sales.html",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#0d9488",
-  "theme_color": "#0d9488",
+  "background_color": "#FFFFFF",
+  "theme_color": "#141414",
   "icons": [
     {
-      "src": "/icon-192.png",
+      "src": "/icon-v2-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/icon-512.png",
+      "src": "/icon-v2-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-v2-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }
