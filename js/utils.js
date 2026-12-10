@@ -153,6 +153,22 @@ function namaCustomerToko(customerName, storeName, sep = ' - ') {
   return cust + sep + store;
 }
 
+// Nama pembeli di PRINT faktur: nama toko saja (nama customer cuma cadangan kalau
+// nama toko kosong), ditambah "Toko " di depan kalau belum ada kata jenis usaha.
+// Jenis usaha lain (apotek, salon, warung, cv, ...) tidak ditambah "Toko" supaya
+// tidak jadi "Toko Apotek Sehat". Huruf besar semua → "TOKO ".
+// Mengembalikan teks polos — pemanggil tetap wajib escapeHtml().
+const JENIS_USAHA = new Set(['toko','tk','tok','warung','wr','kios','agen','grosir','apotek','apotik',
+  'salon','minimarket','swalayan','mart','koperasi','kop','cv','ud','pt']);
+function namaTokoFaktur(storeName, customerName) {
+  const nama = ((storeName || '').trim() || (customerName || '').trim()).replace(/\s+/g, ' ');
+  if (!nama) return '';
+  const kata = nama.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().split(' ').filter(Boolean);
+  if (kata.some(w => JENIS_USAHA.has(w))) return nama;
+  const hurufBesar = /[A-Z]/.test(nama) && nama === nama.toUpperCase();
+  return (hurufBesar ? 'TOKO ' : 'Toko ') + nama;
+}
+
 function stockBadge(qty, min) {
   if (qty <= 0) return `<span class="badge badge-danger">Habis</span>`;
   if (qty <= min) return `<span class="badge badge-warning">Menipis</span>`;

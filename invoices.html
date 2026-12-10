@@ -3063,7 +3063,7 @@
       `<div class="pi-total-row"><span>${escapeHtml(c.name)}${c.type==='percent'?` (${c.value}%)`:''}</span><span>+${formatCurrency(c.amount)}</span></div>`
     ).join('');
 
-    const customerLine = escapeHtml(namaCustomerToko(inv.customer_name, inv.store_name));
+    const customerLine = escapeHtml(namaTokoFaktur(inv.store_name, inv.customer_name));
 
     document.getElementById('print-area').innerHTML = `
       <div class="print-invoice">
