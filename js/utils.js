@@ -161,12 +161,15 @@ function namaCustomerToko(customerName, storeName, sep = ' - ') {
 const JENIS_USAHA = new Set(['toko','tk','tok','warung','wr','kios','agen','grosir','apotek','apotik',
   'salon','minimarket','swalayan','mart','koperasi','kop','cv','ud','pt']);
 function namaTokoFaktur(storeName, customerName) {
-  const nama = ((storeName || '').trim() || (customerName || '').trim()).replace(/\s+/g, ' ');
+  let nama = ((storeName || '').trim() || (customerName || '').trim()).replace(/\s+/g, ' ');
   if (!nama) return '';
+  const hurufBesar = /[A-Z]/.test(nama) && nama === nama.toUpperCase();
+  const toko = hurufBesar ? 'TOKO' : 'Toko';
+  // Singkatan "TK" / "Tk." di AWAL nama ditulis lengkap: "Tk. Makmur" → "Toko Makmur"
+  nama = nama.replace(/^tk\b\.?\s*/i, toko + ' ').trim();
   const kata = nama.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().split(' ').filter(Boolean);
   if (kata.some(w => JENIS_USAHA.has(w))) return nama;
-  const hurufBesar = /[A-Z]/.test(nama) && nama === nama.toUpperCase();
-  return (hurufBesar ? 'TOKO ' : 'Toko ') + nama;
+  return toko + ' ' + nama;
 }
 
 function stockBadge(qty, min) {
