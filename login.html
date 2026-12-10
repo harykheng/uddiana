@@ -4,9 +4,9 @@
   <meta charset="UTF-8">
   <link rel="icon" href="favicon.ico" type="image/x-icon">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Login - UD.DIANA</title>
+  <title>Login - DIANA KOSMETIK</title>
   <link rel="manifest" href="/manifest.json">
-  <meta name="theme-color" content="#0d9488">
+  <meta name="theme-color" content="#141414">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -15,143 +15,164 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --brand: #9D152C; --brand-dark: #7A0F21;
+      --ink: #141414; --ink-2: #3F3F46; --muted: #71717A; --line: #E4E4E7;
+    }
+    html, body { height: 100%; }
     body {
-      font-family: 'Segoe UI', system-ui, sans-serif;
-      background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f172a 100%);
-      min-height: 100vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-    }
-    .login-card {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+      color: var(--ink);
       background: #fff;
-      border-radius: 16px;
-      padding: 40px;
-      width: 100%;
-      max-width: 400px;
-      box-shadow: 0 25px 50px rgba(0,0,0,0.4);
+      -webkit-font-smoothing: antialiased;
     }
-    .login-logo {
-      text-align: center;
-      margin-bottom: 32px;
+    .login-wrap { min-height: 100vh; min-height: 100dvh; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+
+    /* ── Panel merek (kiri / atas di HP) ── */
+    .brand-panel {
+      position: relative; overflow: hidden;
+      background: var(--ink); color: #fff;
+      padding: 48px 56px;
+      display: flex; flex-direction: column; justify-content: space-between;
     }
-    .logo-icon {
-      width: 64px;
-      height: 64px;
-      background: linear-gradient(135deg, #2563eb, #1d4ed8);
-      border-radius: 16px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 28px;
-      margin: 0 auto 12px;
+    .brand-panel::before, .brand-panel::after {
+      /* garis miring merah, gema dari bentuk huruf D di logo */
+      content: ''; position: absolute; left: -10%; right: 35%;
+      height: 64px; background: var(--brand); transform: skewX(-24deg);
+      opacity: .9;
     }
-    .login-logo h1 { font-size: 22px; font-weight: 700; color: #0f172a; }
-    .login-logo p { font-size: 13px; color: #64748b; margin-top: 4px; }
-    .form-group { margin-bottom: 18px; }
-    .form-group label {
-      display: block;
-      font-size: 13px;
-      font-weight: 600;
-      color: #374151;
-      margin-bottom: 6px;
+    .brand-panel::before { bottom: 120px; }
+    .brand-panel::after  { bottom: 32px; left: -20%; right: 50%; opacity: .55; }
+    .brand-top { display: flex; align-items: center; gap: 14px; position: relative; z-index: 1; }
+    .brand-mark {
+      width: 52px; height: 52px; border-radius: 14px; background: #fff;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
     }
+    .brand-mark img { width: 34px; height: 34px; display: block; }
+    .brand-name { font-size: 17px; font-weight: 800; letter-spacing: .04em; }
+    .brand-sub { font-size: 12.5px; color: #A1A1AA; margin-top: 2px; }
+    .brand-copy { position: relative; z-index: 1; max-width: 380px; margin-bottom: 200px; }
+    .brand-copy h2 { font-size: 34px; line-height: 1.15; font-weight: 800; letter-spacing: -.02em; }
+    .brand-copy p { font-size: 15px; line-height: 1.6; color: #A1A1AA; margin-top: 14px; }
+
+    /* ── Form (kanan / bawah di HP) ── */
+    .form-panel { display: flex; align-items: center; justify-content: center; padding: 48px 32px; }
+    .login-card { width: 100%; max-width: 360px; }
+    .login-card h1 { font-size: 26px; font-weight: 800; letter-spacing: -.02em; }
+    .login-card .lead { font-size: 14px; color: var(--muted); margin-top: 6px; margin-bottom: 28px; }
+
+    .form-group { margin-bottom: 16px; }
+    .form-group label { display: block; font-size: 13px; font-weight: 600; color: var(--ink-2); margin-bottom: 6px; }
     .form-group input {
-      width: 100%;
-      padding: 11px 14px;
-      border: 1.5px solid #e2e8f0;
-      border-radius: 8px;
-      font-size: 14px;
-      color: #1e293b;
-      transition: border-color .2s, box-shadow .2s;
-      outline: none;
+      width: 100%; height: 48px; padding: 0 14px;
+      border: 1.5px solid var(--line); border-radius: 12px;
+      font: inherit; font-size: 16px; /* ≥16px: iPhone tidak zoom saat input disentuh */
+      color: var(--ink); background: #fff; outline: none;
+      transition: border-color .15s, box-shadow .15s;
     }
-    .form-group input:focus {
-      border-color: #2563eb;
-      box-shadow: 0 0 0 3px rgba(37,99,235,.1);
-    }
-    .btn-login {
-      width: 100%;
-      padding: 12px;
-      background: linear-gradient(135deg, #2563eb, #1d4ed8);
-      color: #fff;
-      border: none;
-      border-radius: 8px;
-      font-size: 15px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: opacity .2s, transform .1s;
-      margin-top: 4px;
-    }
-    .btn-login:hover { opacity: .9; }
-    .btn-login:active { transform: scale(.99); }
-    .btn-login:disabled { opacity: .6; cursor: not-allowed; }
-    .error-msg {
-      background: #fef2f2;
-      border: 1px solid #fecaca;
-      color: #b91c1c;
-      border-radius: 8px;
-      padding: 10px 14px;
-      font-size: 13px;
-      margin-bottom: 16px;
-      display: none;
-    }
-    .password-wrap {
-      position: relative;
-    }
-    .password-wrap input {
-      padding-right: 44px;
-    }
+    .form-group input::placeholder { color: #A1A1AA; }
+    .form-group input:focus { border-color: var(--ink); box-shadow: 0 0 0 3px rgba(20,20,20,.08); }
+
+    .password-wrap { position: relative; }
+    .password-wrap input { padding-right: 52px; }
     .btn-toggle-pw {
-      position: absolute;
-      right: 12px;
-      top: 50%;
-      transform: translateY(-50%);
-      background: none;
-      border: none;
-      cursor: pointer;
-      padding: 4px;
-      color: #94a3b8;
-      font-size: 18px;
-      line-height: 1;
-      transition: color .2s;
+      position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+      width: 40px; height: 40px; border: none; background: none; border-radius: 10px;
+      color: var(--muted); cursor: pointer; display: flex; align-items: center; justify-content: center;
     }
-    .btn-toggle-pw:hover { color: #2563eb; }
-    .login-footer {
-      text-align: center;
-      margin-top: 24px;
-      font-size: 12px;
-      color: #94a3b8;
+    .btn-toggle-pw:hover { color: var(--ink); background: #F4F4F5; }
+    .btn-toggle-pw svg { width: 20px; height: 20px; }
+    .caps-note { display: none; font-size: 12px; color: #B45309; margin-top: 6px; }
+
+    .btn-login {
+      width: 100%; height: 50px; margin-top: 8px;
+      background: var(--ink); color: #fff; border: none; border-radius: 12px;
+      font: inherit; font-size: 15px; font-weight: 700; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+      transition: background .15s, transform .1s;
+    }
+    .btn-login:hover { background: var(--brand); }
+    .btn-login:active { transform: scale(.99); }
+    .btn-login:disabled { background: #52525B; cursor: not-allowed; }
+    .spinner {
+      width: 16px; height: 16px; border-radius: 50%;
+      border: 2px solid rgba(255,255,255,.35); border-top-color: #fff;
+      animation: spin .7s linear infinite; display: none;
+    }
+    .btn-login:disabled .spinner { display: block; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .error-msg {
+      display: none; align-items: flex-start; gap: 10px;
+      background: #FEF3F2; border: 1px solid #FECDCA; color: #B42318;
+      border-radius: 12px; padding: 11px 14px; font-size: 13.5px; line-height: 1.45;
+      margin-bottom: 18px;
+    }
+    .error-msg svg { width: 18px; height: 18px; flex-shrink: 0; margin-top: 1px; }
+    .error-msg.show { display: flex; }
+
+    .login-footer { margin-top: 28px; font-size: 12px; color: #A1A1AA; text-align: center; }
+
+    /* ── HP & tablet kecil ── */
+    @media (max-width: 860px) {
+      .login-wrap { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+      .brand-panel { padding: 28px 24px 56px; min-height: 0; }
+      .brand-panel::before { bottom: 18px; right: 30%; height: 26px; }
+      .brand-panel::after  { bottom: -10px; right: 55%; height: 18px; }
+      .brand-copy { display: none; }
+      .brand-top { padding-bottom: 8px; }
+      .form-panel {
+        align-items: flex-start; padding: 28px 22px 32px;
+        background: #fff; border-radius: 22px 22px 0 0; margin-top: -22px; position: relative; z-index: 2;
+      }
+      .login-card h1 { font-size: 24px; }
+      .login-card .lead { margin-bottom: 22px; }
     }
   </style>
 </head>
 <body>
-  <div class="login-card">
-    <div class="login-logo">
-      <div class="logo-icon"><img src="logo.png" alt="UD.DIANA" style="width: 100%;height: auto;border-radius: 12px;"></div>
-      <h1>UD.DIANA</h1>
-      <p>Sistem Manajemen Stok</p>
-    </div>
-
-    <div class="error-msg" id="error-msg"></div>
-
-    <div class="form-group">
-      <label>Email</label>
-      <input type="email" id="email" placeholder="email@example.com" autocomplete="email" autocapitalize="none" autocorrect="off" spellcheck="false">
-    </div>
-    <div class="form-group">
-      <label>Password</label>
-      <div class="password-wrap">
-        <input type="password" id="password" placeholder="••••••••" autocomplete="current-password">
-        <button type="button" class="btn-toggle-pw" onclick="togglePassword()" id="btn-toggle-pw" tabindex="-1" title="Tampilkan password">
-          👁️
-        </button>
+  <div class="login-wrap">
+    <aside class="brand-panel">
+      <div class="brand-top">
+        <div class="brand-mark"><img src="img/logo-mark.png" alt="DIANA"></div>
+        <div>
+          <div class="brand-name">DIANA KOSMETIK</div>
+          <div class="brand-sub">Sistem Manajemen Stok</div>
+        </div>
       </div>
-    </div>
-    <button class="btn-login" id="btn-login" onclick="doLogin()">Masuk</button>
+      <div class="brand-copy">
+        <h2>Stok, faktur, dan piutang dalam satu tempat.</h2>
+        <p>Masuk dengan akun yang diberikan admin. Sales langsung diarahkan ke halaman buat faktur.</p>
+      </div>
+    </aside>
 
-    <div class="login-footer">© 2025 UD.DIANA · StokManager</div>
+    <main class="form-panel">
+      <div class="login-card">
+        <h1>Masuk</h1>
+        <p class="lead">Pakai email &amp; password akun kamu.</p>
+
+        <div class="error-msg" id="error-msg" role="alert">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>
+          <span id="error-text"></span>
+        </div>
+
+        <div class="form-group">
+          <label for="email">Email</label>
+          <input type="email" id="email" placeholder="nama@email.com" autocomplete="email" autocapitalize="none" autocorrect="off" spellcheck="false">
+        </div>
+        <div class="form-group">
+          <label for="password">Password</label>
+          <div class="password-wrap">
+            <input type="password" id="password" placeholder="••••••••" autocomplete="current-password">
+            <button type="button" class="btn-toggle-pw" onclick="togglePassword()" id="btn-toggle-pw" tabindex="-1" title="Tampilkan password" aria-label="Tampilkan password"></button>
+          </div>
+          <div class="caps-note" id="caps-note">Caps Lock menyala</div>
+        </div>
+        <button class="btn-login" id="btn-login" onclick="doLogin()"><span class="spinner"></span><span id="btn-login-text">Masuk</span></button>
+
+        <div class="login-footer">© 2025 DIANA KOSMETIK · StokManager</div>
+      </div>
+    </main>
   </div>
 
 <script src="js/config.js"></script>
@@ -161,36 +182,58 @@
     if (e.key === 'Enter') doLogin();
   });
 
+  const EYE     = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+  const EYE_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.6 5.1A10.4 10.4 0 0 1 12 5c6.5 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.1M6.6 6.6C3.7 8.5 2 12 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2M3 3l18 18"/></svg>';
+  document.getElementById('btn-toggle-pw').innerHTML = EYE;
+
+  document.getElementById('email').addEventListener('keydown', e => {
+    if (e.key === 'Enter') document.getElementById('password').focus();
+  });
+  ['keydown', 'keyup'].forEach(ev => document.getElementById('password').addEventListener(ev, e => {
+    if (typeof e.getModifierState === 'function') {
+      document.getElementById('caps-note').style.display = e.getModifierState('CapsLock') ? 'block' : 'none';
+    }
+  }));
+
   function togglePassword() {
     const input = document.getElementById('password');
     const btn   = document.getElementById('btn-toggle-pw');
     const show  = input.type === 'password';
     input.type  = show ? 'text' : 'password';
-    btn.textContent = show ? '🙈' : '👁️';
+    btn.innerHTML = show ? EYE_OFF : EYE;
     btn.title   = show ? 'Sembunyikan password' : 'Tampilkan password';
+    btn.setAttribute('aria-label', btn.title);
+  }
+
+  function setLoading(on) {
+    const btn = document.getElementById('btn-login');
+    btn.disabled = on;
+    document.getElementById('btn-login-text').textContent = on ? 'Masuk...' : 'Masuk';
   }
 
   async function doLogin() {
     const email = document.getElementById('email').value.trim();
     const password = document.getElementById('password').value;
-    const btn = document.getElementById('btn-login');
-    const errEl = document.getElementById('error-msg');
-
-    errEl.style.display = 'none';
+    document.getElementById('error-msg').classList.remove('show');
     if (!email || !password) {
       showError('Email dan password wajib diisi');
       return;
     }
 
-    btn.disabled = true;
-    btn.textContent = 'Masuk...';
+    setLoading(true);
 
-    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+    let data, error;
+    try {
+      ({ data, error } = await supabase.auth.signInWithPassword({ email, password }));
+    } catch (e) {
+      error = e;
+    }
 
     if (error) {
-      btn.disabled = false;
-      btn.textContent = 'Masuk';
-      showError('Email atau password salah');
+      setLoading(false);
+      // Sinyal jelek di jalan ≠ password salah — jangan suruh sales ganti password kalau cuma koneksi
+      const salahLogin = error.status === 400 || /invalid login|credentials/i.test(error.message || '');
+      showError(salahLogin ? 'Email atau password salah' : 'Gagal terhubung ke server. Cek koneksi internet lalu coba lagi.');
       return;
     }
 
@@ -198,8 +241,7 @@
 
     if (!profile || !profile.is_active) {
       await supabase.auth.signOut();
-      btn.disabled = false;
-      btn.textContent = 'Masuk';
+      setLoading(false);
       showError('Akun tidak aktif. Hubungi admin.');
       return;
     }
@@ -208,9 +250,8 @@
   }
 
   function showError(msg) {
-    const el = document.getElementById('error-msg');
-    el.textContent = msg;
-    el.style.display = 'block';
+    document.getElementById('error-text').textContent = msg;
+    document.getElementById('error-msg').classList.add('show');
   }
 
   // redirect if already logged in
