@@ -18,6 +18,18 @@
     th.sortable.asc .sort-icon::after  { content:'▲'; opacity:1; }
     th.sortable.desc .sort-icon::after { content:'▼'; opacity:1; }
     th.sortable:not(.asc):not(.desc) .sort-icon::after { content:'↕'; }
+    /* Tabel customer: sel pendek tidak boleh patah baris, tombol aksi ikon saja */
+    .cust-table th, .cust-table td { padding-left: 10px; padding-right: 10px; }
+    .cust-table td { vertical-align: middle; }
+    .cust-table .nowrap { white-space: nowrap; }
+    .cust-name { min-width: 160px; }
+    .cust-name small { display:block; margin-top:2px; line-height:1.35; }
+    .loc-cell { display:flex; align-items:center; gap:6px; white-space:nowrap; }
+    .loc-cell .badge { white-space:nowrap; }
+    .loc-cell small { font-size:11px; }
+    .cust-actions { display:flex; gap:4px; flex-wrap:nowrap; }
+    .cust-actions .btn-icon { width:32px; height:32px; font-size:14px; }
+    .cust-actions .btn-icon.danger:hover { border-color: var(--danger); color: var(--danger); }
   </style>
 </head>
 <body>
@@ -83,15 +95,15 @@
           <h3>Daftar Customer <span id="customer-count" class="badge badge-info" style="margin-left:8px">0</span></h3>
         </div>
         <div class="table-wrap">
-          <table>
+          <table class="cust-table">
             <thead>
               <tr>
                 <th>#</th>
                 <th class="sortable" id="th-name" onclick="setSort('name')">Nama Toko <span class="sort-icon"></span></th>
                 <th>Telepon</th>
                 <th>Lokasi</th>
-                <th class="sortable text-right" id="th-count" onclick="setSort('count')">Total Transaksi <span class="sort-icon"></span></th>
-                <th class="sortable text-right" id="th-total" onclick="setSort('total')">Total Belanja <span class="sort-icon"></span></th>
+                <th class="sortable text-right" id="th-count" onclick="setSort('count')" title="Jumlah faktur penjualan">Transaksi <span class="sort-icon"></span></th>
+                <th class="sortable text-right" id="th-total" onclick="setSort('total')" title="Total nilai faktur">Belanja <span class="sort-icon"></span></th>
                 <th class="text-right">Piutang</th>
                 <th>Aksi</th>
               </tr>
@@ -280,23 +292,23 @@
         : `<span class="stat-chip clear">Lunas</span>`;
       return `<tr>
         <td class="text-muted">${i + 1}</td>
-        <td>
+        <td class="cust-name">
           <strong>${escapeHtml(c.store_name || c.name)}</strong>
-          ${namaPemilikLain(c) ? `<br><small>${escapeHtml(namaPemilikLain(c))}</small>` : ''}
-          ${c.notes ? `<br><small class="text-muted">${escapeHtml(c.notes.substring(0,40))}</small>` : ''}
+          ${namaPemilikLain(c) && !(c.notes || '').toLowerCase().includes(namaPemilikLain(c).toLowerCase()) ? `<small>${escapeHtml(namaPemilikLain(c))}</small>` : ''}
+          ${c.notes ? `<small class="text-muted">${escapeHtml(c.notes.substring(0,40))}</small>` : ''}
         </td>
-        <td>${c.phone ? escapeHtml(c.phone) : '—'}</td>
+        <td class="nowrap">${c.phone ? escapeHtml(c.phone) : '<span class="text-muted">—</span>'}</td>
         <td>${locationCell(c)}</td>
-        <td class="text-right text-muted">${st.count > 0 ? st.count + ' faktur' : '—'}</td>
-        <td class="text-right font-bold">${st.total > 0 ? formatCurrency(st.total) : '—'}</td>
-        <td class="text-right">${st.count > 0 ? piutangChip : '—'}</td>
+        <td class="text-right text-muted nowrap">${st.count > 0 ? st.count + ' faktur' : '—'}</td>
+        <td class="text-right font-bold nowrap">${st.total > 0 ? formatCurrency(st.total) : '—'}</td>
+        <td class="text-right nowrap">${st.count > 0 ? piutangChip : '—'}</td>
         <td>
-          <div class="table-actions">
-            <button class="btn btn-ghost btn-sm" onclick="copyCatalogLink('${c.id}')" title="Salin link katalog toko ini">🔗 Link</button>
-            <button class="btn btn-ghost btn-sm" onclick="sendCatalogLinkWa('${c.id}')" title="Buka WhatsApp langsung ke nomor toko ini, pesan link katalog sudah terisi">📲 Kirim WA</button>
-            <button class="btn btn-ghost btn-sm" onclick="openHistory('${c.id}')">📋 Riwayat</button>
-            <button class="btn btn-ghost btn-sm" onclick="openEditCustomer('${c.id}')">✏️ Edit</button>
-            <button class="btn btn-danger btn-sm" onclick="deleteCustomer('${c.id}','${escapeHtml(c.name)}')">🗑</button>
+          <div class="cust-actions">
+            <button class="btn-icon" onclick="copyCatalogLink('${c.id}')" title="Salin link katalog toko ini">🔗</button>
+            <button class="btn-icon" onclick="sendCatalogLinkWa('${c.id}')" title="Kirim link katalog lewat WhatsApp ke nomor toko ini">📲</button>
+            <button class="btn-icon" onclick="openHistory('${c.id}')" title="Riwayat faktur">📋</button>
+            <button class="btn-icon" onclick="openEditCustomer('${c.id}')" title="Edit customer">✏️</button>
+            <button class="btn-icon danger" onclick="deleteCustomer('${c.id}','${escapeHtml(c.name)}')" title="Hapus customer">🗑</button>
           </div>
         </td>
       </tr>`;
@@ -399,13 +411,14 @@
   // dari teks alamat — sering meleset, makanya dibedakan labelnya.
   function locationCell(c) {
     if (c.latitude != null && c.longitude != null) {
-      const src = c.location_source === 'manual' ? '📌 manual' : '📍 dari absen';
-      return `<a href="https://www.google.com/maps?q=${c.latitude},${c.longitude}" target="_blank" rel="noopener" class="badge badge-success" style="text-decoration:none">🗺️ Maps</a>
-        <br><small class="text-muted">${src}</small>`;
+      const src = c.location_source === 'manual'
+        ? ['📌', 'Titik GPS diisi manual (dikunci)'] : ['📍', 'Titik GPS dari absen kunjungan sales'];
+      return `<div class="loc-cell" title="${src[1]}"><a href="https://www.google.com/maps?q=${c.latitude},${c.longitude}" target="_blank" rel="noopener" class="badge badge-success" style="text-decoration:none">🗺️ Maps</a>
+        <small>${src[0]}</small></div>`;
     }
     if (c.address) {
-      return `<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.address)}" target="_blank" rel="noopener" class="badge badge-info" style="text-decoration:none">🗺️ Maps</a>
-        <br><small class="text-muted">dari alamat</small>`;
+      return `<div class="loc-cell" title="Belum ada titik GPS — dicari dari teks alamat"><a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.address)}" target="_blank" rel="noopener" class="badge badge-info" style="text-decoration:none">🗺️ Maps</a>
+        <small class="text-muted">alamat</small></div>`;
     }
     return '<span class="text-muted">—</span>';
   }
