@@ -66,13 +66,15 @@ body.ui-v2 .card-header { border-bottom: none; padding: 20px 22px 6px; }
 body.ui-v2 .card-header h3 { font-size: 16px; font-weight: 700; }
 body.ui-v2 .card-body { padding: 14px 22px 22px; }
 
-body.ui-v2 table th {
+/* Tabel di-scope ke .layout: area cetak (#print-area) ada di LUAR .layout,
+   jadi tabel faktur dot matrix tidak ikut berubah warna/ukuran */
+body.ui-v2 .layout table th {
   background: transparent; color: #8B8B92;
   font-weight: 500; text-transform: none; letter-spacing: 0; font-size: 12.5px;
   border-bottom: 1px solid var(--border);
 }
-body.ui-v2 table td { border-bottom: 1px solid #F1F1F2; }
-body.ui-v2 table tbody tr:last-child td { border-bottom: none; }
+body.ui-v2 .layout table td { border-bottom: 1px solid #F1F1F2; }
+body.ui-v2 .layout table tbody tr:last-child td { border-bottom: none; }
 
 /* pill & status teks */
 body.ui-v2 .pill {
@@ -89,6 +91,70 @@ body.ui-v2 .status-txt { font-weight: 600; font-size: 13px; }
 body.ui-v2 .status-paid      { color: var(--up); }
 body.ui-v2 .status-pending   { color: var(--wait); }
 body.ui-v2 .status-cancelled { color: #A1A1AA; text-decoration: line-through; }
+
+/* Area cetak (faktur dot matrix, surat jalan, retur) dikembalikan ke variabel
+   bawaan style.css supaya hasil cetak sama persis dengan sebelum tema v2 */
+body.ui-v2 #print-area {
+  --primary: #2563eb; --primary-light: #eff6ff; --border: #e2e8f0;
+  --text: #0f172a; --text-muted: #64748b; --radius: 10px; --bg: #f1f5f9;
+}
+
+/* ---------- TOMBOL ----------
+   Aturan warna: aksi utama = HITAM (hover merah brand), pilihan/aktif/aksen
+   = MERAH brand (lewat --primary), uang masuk = hijau, hapus = garis merah */
+body.ui-v2 .btn { border-radius: 10px; }
+body.ui-v2 .btn-primary { background: var(--ink); color: #fff; }
+body.ui-v2 .btn-primary:hover { background: var(--brand); }
+body.ui-v2 .btn-ghost, body.ui-v2 .btn-secondary {
+  background: #fff; color: var(--ink); border: 1px solid var(--border);
+}
+body.ui-v2 .btn-ghost:hover, body.ui-v2 .btn-secondary:hover { border-color: var(--ink); background: #fff; color: var(--ink); }
+body.ui-v2 .btn-success { background: var(--up); }
+body.ui-v2 .btn-success:hover { background: #166534; }
+body.ui-v2 .btn:disabled { opacity: .45; cursor: not-allowed; }
+
+/* ---------- FORM ---------- */
+body.ui-v2 input[type="text"], body.ui-v2 input[type="number"], body.ui-v2 input[type="date"],
+body.ui-v2 input[type="tel"], body.ui-v2 input[type="email"], body.ui-v2 input[type="password"],
+body.ui-v2 select, body.ui-v2 textarea { border-radius: 10px; border-color: var(--border); }
+body.ui-v2 input:focus, body.ui-v2 select:focus, body.ui-v2 textarea:focus {
+  border-color: var(--ink); box-shadow: 0 0 0 3px rgba(157,21,44,.12);
+}
+body.ui-v2 .ts-wrapper .ts-control { border-radius: 10px !important; }
+body.ui-v2 .ts-wrapper.focus .ts-control, body.ui-v2 .ts-wrapper.single.input-active .ts-control {
+  border-color: var(--ink) !important; box-shadow: 0 0 0 3px rgba(157,21,44,.12) !important;
+}
+body.ui-v2 label { color: #52525B; }
+
+/* bar filter jadi satu kartu putih */
+body.ui-v2 .filter-bar {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+  padding: 12px; margin-bottom: 18px;
+}
+
+/* ---------- BADGE ---------- */
+body.ui-v2 .badge-info    { background: var(--brand-soft); color: var(--brand); }
+body.ui-v2 .badge-success { background: var(--up-soft);   color: var(--up); }
+body.ui-v2 .badge-warning { background: var(--wait-soft); color: var(--wait); }
+body.ui-v2 .badge-gray, body.ui-v2 .badge-secondary { background: #F1F1F2; color: #52525B; }
+
+/* status dengan titik (gaya referensi): <span class="st st-paid">Lunas</span> */
+body.ui-v2 .st { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; white-space: nowrap; }
+body.ui-v2 .st::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+body.ui-v2 .st-paid      { color: var(--up); }
+body.ui-v2 .st-pending   { color: var(--wait); }
+body.ui-v2 .st-cancelled { color: #A1A1AA; }
+
+/* ---------- MODAL ---------- */
+body.ui-v2 .modal { border-radius: 20px; }
+body.ui-v2 .modal-header { padding: 20px 24px 14px; }
+body.ui-v2 .modal-header h3 { font-size: 18px; font-weight: 800; letter-spacing: -.01em; }
+body.ui-v2 .modal-close {
+  width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--border);
+  display: inline-flex; align-items: center; justify-content: center; padding: 0;
+}
+body.ui-v2 .modal-close:hover { border-color: var(--ink); background: #fff; }
+body.ui-v2 .modal-footer { padding: 16px 24px; }
 
 @media (max-width: 768px) {
   body.ui-v2 .page { padding: 16px; }
