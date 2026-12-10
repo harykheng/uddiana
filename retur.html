@@ -6,88 +6,183 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Retur Barang - StokManager</title>
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/theme-v2.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/tom-select@2/dist/css/tom-select.css">
   <style>
-    .ts-wrapper .ts-control { border:1px solid var(--border); border-radius:6px; padding:6px 10px; box-shadow:none; min-height:unset; font-size:13px; }
-    .ts-wrapper.focus .ts-control { border-color:var(--primary); box-shadow:0 0 0 3px rgba(37,99,235,.1); }
-    .ts-dropdown { border-radius:8px; border:1.5px solid var(--border); box-shadow:0 8px 24px rgba(0,0,0,.12); font-size:13px; z-index:9999 !important; }
-    .ts-dropdown .option { padding:8px 12px; }
-    .ts-dropdown .option.active,.ts-dropdown .option:hover { background:#eff6ff; color:#1d4ed8; }
+    .ts-wrapper .ts-control { border:1px solid var(--border); border-radius:10px; padding:9px 12px; box-shadow:none; min-height:unset; font-size:14px; }
+    .ts-wrapper.focus .ts-control { border-color:var(--ink); box-shadow:0 0 0 3px rgba(20,20,20,.08); }
+    .ts-dropdown { border-radius:12px; border:1px solid var(--border); box-shadow:0 12px 32px rgba(0,0,0,.12); font-size:13.5px; z-index:9999 !important; }
+    .ts-dropdown .option { padding:9px 12px; }
+    .ts-dropdown .option.active,.ts-dropdown .option:hover { background:#F4F4F5; color:var(--ink); }
+    /* Kartu pilih faktur di modal Buat Retur */
     .inv-card {
-      border:1.5px solid var(--border); border-radius:8px; padding:12px 14px;
-      cursor:pointer; transition:all .15s; margin-bottom:8px; background:var(--surface);
+      border:1px solid var(--border); border-radius:12px; padding:11px 14px;
+      cursor:pointer; transition:border-color .15s, background .15s; margin-bottom:8px; background:#fff;
     }
-    .inv-card:hover { border-color:var(--primary); background:#eff6ff; }
-    .inv-card.selected { border-color:var(--primary); background:#eff6ff; }
-    .inv-card-no { font-weight:800; font-size:14px; color:var(--primary); }
-    .inv-card-meta { font-size:12px; color:var(--text-muted); margin-top:3px; }
+    .inv-card:hover { border-color:#A1A1AA; }
+    .inv-card.selected { border-color:var(--ink); box-shadow:0 0 0 1px var(--ink); background:#FAFAFA; }
+    .inv-card-no { font-weight:700; font-size:14px; color:var(--brand); }
+    .inv-card-meta { font-size:12.5px; color:var(--text-muted); margin-top:3px; }
+    .inv-card .vchip { font-size:11.5px; font-weight:600; border-radius:999px; padding:2px 9px; white-space:nowrap; }
+    .inv-card .vchip.ok   { background:var(--up-soft); color:var(--up); }
+    .inv-card .vchip.wait { background:var(--wait-soft); color:var(--wait); }
   </style>
   <style>
-    /* ── SUMMARY CARDS ── */
-    .rt-card {
-      background: var(--surface); border-radius: var(--radius);
-      padding: 16px 20px; box-shadow: var(--shadow);
-      border-left: 4px solid transparent;
+    /* ── Tema V2: bar atas daftar (tab status + ringkasan bulan ini) ── */
+    .rt-head { display:flex; align-items:center; gap:16px; flex-wrap:wrap; margin-bottom:16px; }
+    body.ui-v2 .rt-head .seg-tabs { margin-bottom:0; }
+    body.ui-v2 .seg-tabs .seg-count.c-wait { background:var(--wait-soft); color:var(--wait); }
+    body.ui-v2 .seg-tabs button.active .seg-count.c-wait { background:var(--brand); color:#fff; }
+    .seg-tabs .sm { display:none; }
+    .rt-month { margin-left:auto; font-size:13px; color:var(--text-muted); white-space:nowrap; }
+    .rt-month strong { color:var(--ink); font-weight:700; }
+
+    /* ── Tabel daftar retur ── */
+    .rt-table td { vertical-align:middle; }
+    .rt-table tbody tr:hover td { background:#FAFAFA; }
+    .rt-table td.rt-c-no { min-width:170px; }
+    .rt-toko { font-weight:600; color:var(--ink); }
+    .rt-reason { font-size:12.5px; color:var(--text-muted); margin-top:3px; max-width:280px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .rt-inv { font-size:13px; color:#3F3F46; white-space:nowrap; }
+    .rt-total { white-space:nowrap; }
+    body.ui-v2 .inv-flags .flag-gudang { background:var(--wait-soft); color:var(--wait); }
+    body.ui-v2 .inv-flags .flag-foto { background:#F1F1F2; color:#3F3F46; }
+    /* Aksi slot tetap [Setujui][Detail][Tolak] — retur yang sudah diproses cuma Detail, tetap di slotnya */
+    .rt-table td.rt-c-act { width:1%; white-space:nowrap; }
+    .rt-table thead th:last-child { text-align:right; padding-right:22px; }
+    .rt-table td.rt-c-act .table-actions { display:grid; grid-template-columns:104px 34px 34px; gap:6px; justify-content:end; align-items:center; }
+    .rt-table td.rt-c-act .btn { height:34px; padding:0; justify-content:center; border-radius:10px; gap:6px; }
+    .rt-table td.rt-c-act .act-approve { grid-column:1; font-size:12.5px; }
+    .rt-table td.rt-c-act .act-view    { grid-column:2; }
+    .rt-table td.rt-c-act .act-reject  { grid-column:3; }
+    .rt-table td.rt-c-act .tippy::after { left:auto; right:0; transform:none; }
+    body.ui-v2 .act-approve { background:var(--up-soft); color:var(--up); border:1px solid #BBE5C8; }
+    body.ui-v2 .act-approve:hover { background:var(--up); color:#fff; border-color:var(--up); }
+    body.ui-v2 .act-reject { background:#fff; color:var(--danger); border:1px solid #fecaca; }
+    body.ui-v2 .act-reject:hover { background:var(--danger); color:#fff; border-color:var(--danger); }
+    body.ui-v2 .act-view { color:#3F3F46; }
+    body.ui-v2 .st-rejected { color:#A1A1AA; }
+    body.ui-v2 .st-rejected .st-txt { text-decoration:line-through; }
+
+    .topbar .btn .ico { width:16px; height:16px; }
+    /* ── HP: kartu, bukan tabel ── */
+    #retur-mobile { display:none; padding:10px 12px; }
+    @media (max-width: 768px) {
+      .rt-table-wrap { display:none; }
+      #retur-mobile { display:block; }
+      .rt-month { margin-left:0; width:100%; }
+      .topbar .btn-txt { display:none; }
+      .topbar .btn-dark, .topbar .btn-ghost { padding:0 11px; }
+      .filter-bar > .text-muted { display:none; }
+      body.ui-v2 .rt-head .seg-tabs { width:100%; display:grid; grid-template-columns:repeat(4, auto); }
+      body.ui-v2 .rt-head .seg-tabs button { padding:8px 6px; font-size:13px; justify-content:center; gap:5px; }
+      .seg-tabs .lg { display:none; }
+      .seg-tabs .sm { display:inline; }
+      .filter-bar .date-range-wrap { flex:1 1 0; min-width:0; }
+      .filter-bar .date-range-wrap input { width:100%; }
     }
-    .rt-card.total   { border-left-color: #2563eb; }
-    .rt-card.pending { border-left-color: #d97706; }
-    .rt-card.approve { border-left-color: #16a34a; }
-    .rt-card.nilai   { border-left-color: #7c3aed; }
-    .rt-card .label  { font-size:11px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:.05em; margin-bottom:4px; }
-    .rt-card .value  { font-size:20px; font-weight:800; line-height:1.2; }
-    .rt-card .sub    { font-size:12px; color:var(--text-muted); margin-top:2px; }
-    .rt-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:12px; margin-bottom:20px; }
+    .rt-card { background:#fff; border:1px solid var(--border); border-radius:14px; padding:14px; margin-bottom:10px; }
+    .rt-card-top { display:flex; justify-content:space-between; align-items:flex-start; gap:10px; margin-bottom:6px; }
+    .rt-card-no { font-weight:700; font-size:13.5px; color:var(--brand); }
+    .rt-card-toko { font-weight:700; font-size:15px; color:var(--ink); line-height:1.3; }
+    .rt-card-meta { font-size:12.5px; color:var(--text-muted); margin-top:5px; display:flex; flex-wrap:wrap; gap:4px 12px; }
+    .rt-card-meta > span { display:inline-flex; align-items:center; gap:4px; }
+    .rt-card-meta .ico { width:13px; height:13px; }
+    .rt-card-reason { font-size:13px; color:#3F3F46; margin-top:6px; }
+    .rt-card-total { font-size:16px; font-weight:800; color:var(--ink); margin:10px 0 12px; }
+    .rt-card-actions { display:flex; gap:6px; }
+    .rt-card-actions .btn { flex:1; min-width:0; min-height:40px; font-size:13px; justify-content:center; gap:5px; white-space:nowrap; padding:6px 8px; }
+    .rt-card-actions .act-reject { flex:0 0 44px; margin-left:6px; }
 
-    /* ── STATUS BADGES ── */
-    .badge-pending  { background:#fef9c3; color:#92400e; padding:3px 10px; border-radius:20px; font-size:11px; font-weight:700; }
-    .src-gudang { display:inline-block; margin-top:3px; background:#fef3c7; color:#92400e; padding:1px 8px; border-radius:10px; font-size:10.5px; font-weight:700; }
-    .badge-approved { background:#dcfce7; color:#166534; padding:3px 10px; border-radius:20px; font-size:11px; font-weight:700; }
-    .badge-rejected { background:#fee2e2; color:#991b1b; padding:3px 10px; border-radius:20px; font-size:11px; font-weight:700; }
-
-    /* ── CREATE MODAL ── */
-    .inv-search-row { display:flex; gap:8px; align-items:flex-end; }
-    .inv-search-row input { flex:1; }
+    /* ── Modal Buat Retur ── */
     .inv-info-box {
-      background:#f8fafc; border:1px solid var(--border); border-radius:8px;
+      background:#FAFAFA; border:1px solid var(--border); border-radius:12px;
       padding:12px 16px; margin: 8px 0 14px;
     }
-    .inv-info-box .inv-no  { font-weight:800; font-size:15px; margin-bottom:4px; }
-    .inv-info-box .inv-meta { font-size:12px; color:var(--text-muted); }
-
-    /* ── RETURN ITEMS TABLE ── */
-    .retur-items-wrap { max-height:300px; overflow-y:auto; margin-bottom:14px; }
+    .inv-info-box .inv-no  { font-weight:800; font-size:15px; margin-bottom:4px; color:var(--brand); }
+    .inv-info-box .inv-meta { font-size:12.5px; color:var(--text-muted); display:flex; flex-wrap:wrap; gap:4px 14px; white-space:normal; }
+    .inv-info-box .inv-meta strong { color:var(--ink); font-weight:600; }
+    .retur-items-wrap { max-height:300px; overflow-y:auto; margin-bottom:14px; border:1px solid var(--border); border-radius:12px; }
     .retur-items-wrap table { width:100%; border-collapse:collapse; }
-    .retur-items-wrap th { background:#f1f5f9; font-size:11px; text-transform:uppercase; font-weight:700; padding:8px 10px; text-align:left; position:sticky; top:0; }
-    .retur-items-wrap td { padding:8px 10px; border-bottom:1px solid var(--border); font-size:13px; vertical-align:middle; }
-    .retur-items-wrap input[type=number] { width:70px; padding:4px 8px; border:1px solid var(--border); border-radius:6px; text-align:center; font-size:13px; }
-    .retur-items-wrap input[type=checkbox] { width:16px; height:16px; cursor:pointer; }
+    .retur-items-wrap th { background:#FAFAFA; font-size:12px; font-weight:500; text-transform:none; letter-spacing:0; white-space:nowrap; color:#8B8B92; padding:9px 10px; text-align:left; position:sticky; top:0; border-bottom:1px solid var(--border); }
+    .retur-items-wrap td { padding:9px 10px; border-bottom:1px solid #F1F1F2; font-size:13px; vertical-align:middle; }
+    .retur-items-wrap tbody tr:last-child td { border-bottom:none; }
+    .retur-items-wrap td:nth-child(3) { white-space:nowrap; }
+    .retur-items-wrap input[type=number] { width:70px; padding:6px 8px; border:1px solid var(--border); border-radius:8px; text-align:center; font-size:13px; }
+    .retur-items-wrap input[type=checkbox] { width:17px; height:17px; cursor:pointer; accent-color:var(--ink); }
+    .rt-sum { background:#FAFAFA; border:1px solid var(--border); border-radius:12px; padding:12px 16px; display:flex; justify-content:space-between; align-items:center; }
+    .rt-sum span:first-child { font-size:13px; font-weight:600; color:#3F3F46; }
+    .rt-sum #retur-total-val { font-size:17px; font-weight:800; color:var(--ink); }
 
-    /* ── DETAIL MODAL ITEMS ── */
+    /* ── Modal Detail ── */
+    .dt-info {
+      display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:12px 16px;
+      background:#FAFAFA; border:1px solid var(--border); border-radius:14px;
+      padding:14px 16px; margin-bottom:14px;
+    }
+    .dt-kv { min-width:0; }
+    .dt-kv > span { display:block; font-size:11.5px; color:var(--text-muted); margin-bottom:2px; }
+    .dt-kv > strong { font-size:13.5px; font-weight:700; color:var(--ink); overflow-wrap:anywhere; }
+    .dt-full { grid-column:1 / -1; }
+    .dt-span2 { grid-column:span 2; }
+    .dt-note { border-radius:12px; padding:10px 14px; font-size:13px; line-height:1.5; margin-bottom:14px; }
+    .dt-note.gudang { background:var(--wait-soft); color:#78350F; }
+    .dt-note.tolak  { background:#FEF3F2; color:#B42318; }
+    .dt-note b { font-weight:700; }
+    .dt-items-title { font-size:12.5px; font-weight:600; color:var(--text-muted); margin:0 0 4px; }
     .detail-items-table { width:100%; border-collapse:collapse; font-size:13px; }
-    .detail-items-table th { background:#f8fafc; padding:8px 12px; text-align:left; font-size:11px; text-transform:uppercase; border-bottom:1px solid var(--border); }
-    .detail-items-table td { padding:8px 12px; border-bottom:1px solid var(--border); }
-    .detail-items-table .num { text-align:right; }
+    .detail-items-table th { background:transparent; color:#8B8B92; font-weight:500; font-size:12.5px; text-transform:none; letter-spacing:0; padding:8px 10px; text-align:left; border-bottom:1px solid var(--border); }
+    .detail-items-table td { padding:10px; border-bottom:1px solid #F1F1F2; }
+    .detail-items-table tbody tr:last-child td { border-bottom:none; }
+    .detail-items-table .num { text-align:right; white-space:nowrap; }
+    .detail-items-table tfoot td { border-top:1px solid var(--border); border-bottom:none; padding-top:12px; }
+    .detail-items-table .dt-sku { font-size:12px; color:var(--text-muted); }
+    .dt-photo img { max-width:220px; max-height:220px; border-radius:12px; border:1px solid var(--border); display:block; }
+    @media (max-width: 768px) {
+      .dt-info { grid-template-columns:1fr 1fr; }
+      .dt-span2 { grid-column:1 / -1; }
+      /* HP 2 kolom: Tanggal berpasangan dengan Faktur, baru Toko/Alasan selebar penuh */
+      .dt-info .k-tgl, .dt-info .k-inv { order:1; }
+      .dt-info .k-late { order:2; }
+      .dt-info .k-last { order:3; }
+      /* Pilih barang: tiap baris jadi kartu — ☐ | nama, SKU, qty faktur | qty retur, harga */
+      .retur-items-wrap { max-height:none; }
+      .retur-items-wrap thead { display:none; }
+      .retur-items-wrap table, .retur-items-wrap tbody { display:block; }
+      .retur-items-wrap tr {
+        display:grid; grid-template-columns:30px minmax(0,1fr) auto; column-gap:10px; row-gap:2px;
+        grid-template-areas:"chk name qty" "chk sku qty" "chk fak price";
+        padding:12px; border-bottom:1px solid #F1F1F2;
+      }
+      .retur-items-wrap tr:last-child { border-bottom:none; }
+      .retur-items-wrap td { display:block; padding:0 !important; border:none !important; text-align:left !important; }
+      .retur-items-wrap td:nth-child(1) { grid-area:chk; padding-top:2px !important; }
+      .retur-items-wrap td:nth-child(2) { grid-area:name; font-weight:600; color:var(--ink); font-size:14px; }
+      .retur-items-wrap td:nth-child(3) { grid-area:sku; font-size:12px; }
+      .retur-items-wrap td:nth-child(4) { grid-area:fak; font-size:12.5px; color:var(--text-muted); }
+      .retur-items-wrap td:nth-child(4)::before { content:'Di faktur: '; }
+      .retur-items-wrap td:nth-child(4) div { display:inline; margin-left:6px; }
+      .retur-items-wrap td:nth-child(5) { grid-area:qty; align-self:center; }
+      .retur-items-wrap td:nth-child(6) { grid-area:price; text-align:right !important; font-size:12.5px; white-space:nowrap; }
+      .retur-items-wrap input[type=number] { width:76px; height:40px; font-size:15px; }
+      .detail-items-table .dt-col-sku, .detail-items-table .dt-col-harga { display:none; }
+      #detail-footer { flex-wrap:wrap; }
+      #detail-footer .btn { flex:1; justify-content:center; margin:0 !important; min-height:44px; }
+      #detail-footer .btn-success { order:-1; flex-basis:100%; }
+      #detail-footer .dt-tutup { display:none; }
+    }
 
     /* ── REASON CHIP ── */
     .reason-chips { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px; }
     .reason-chip {
-      padding:5px 12px; border:1px solid var(--border); border-radius:20px;
-      font-size:12px; cursor:pointer; transition:all .15s; background:var(--surface);
+      padding:6px 13px; border:1px solid var(--border); border-radius:999px;
+      font-size:12.5px; cursor:pointer; transition:all .15s; background:#fff; color:#3F3F46;
     }
-    .reason-chip.active { background:var(--primary); color:#fff; border-color:var(--primary); }
-
-    /* ── APPROVE/REJECT BUTTONS in list ── */
-    .action-btns { display:flex; gap:6px; }
-    .btn-sm { padding:4px 10px; font-size:12px; border-radius:6px; border:none; cursor:pointer; font-weight:600; }
-    .btn-approve { background:#dcfce7; color:#166534; }
-    .btn-approve:hover { background:#bbf7d0; }
-    .btn-reject  { background:#fee2e2; color:#991b1b; }
-    .btn-reject:hover  { background:#fecaca; }
-    .btn-detail  { background:#eff6ff; color:#1d4ed8; }
-    .btn-detail:hover  { background:#dbeafe; }
-    .content { margin: 25px;}
+    .reason-chip:hover { border-color:#A1A1AA; }
+    .reason-chip.active { background:var(--ink); color:#fff; border-color:var(--ink); }
 
     /* ── SETUP NOTICE ── */
     .setup-notice {
@@ -131,7 +226,7 @@
     .rp-sign   { border-top:1px solid #000; margin:28pt auto 0; padding-top:3pt; width:85pt; font-size:9pt; }
   </style>
 </head>
-<body>
+<body class="ui-v2">
 <div class="layout">
   <aside class="sidebar">
     <div class="sidebar-logo">
@@ -176,13 +271,13 @@
         <p>Kelola pengembalian barang dari pelanggan</p>
       </div>
       <div class="topbar-right">
-        <button class="btn btn-primary" onclick="openCreateModal()">➕ Buat Retur</button>
-        <button class="btn btn-secondary" onclick="exportXls()" style="margin-left:6px">📥 Export XLS</button>
+        <button class="btn btn-ghost" onclick="exportXls()"><span data-ico="download"></span><span class="btn-txt">Export XLS</span></button>
+        <button class="btn btn-dark" onclick="openCreateModal()"><span class="plus">+</span><span class="btn-txt">Buat Retur</span></button>
         <div class="user-avatar" id="user-avatar-initial">A</div>
       </div>
     </header>
 
-    <div class="content">
+    <main class="page">
 
       <!-- Setup Notice (shown if tables not ready) -->
       <div id="setup-notice" class="setup-notice" style="display:none">
@@ -192,88 +287,60 @@
         <button class="btn btn-secondary copy-btn" onclick="copySetupSql()">📋 Salin SQL</button>
       </div>
 
-      <!-- Stats -->
-      <div class="rt-grid" id="stats-grid">
-        <div class="rt-card total">
-          <div class="label">Total Retur (Bulan Ini)</div>
-          <div class="value" id="stat-total">0</div>
-          <div class="sub">transaksi retur</div>
+      <!-- Tab status + ringkasan bulan ini -->
+      <div class="rt-head" id="stats-grid">
+        <div class="seg-tabs" role="tablist" id="status-tabs">
+          <button data-status="" class="active" onclick="setStatusTab(this)">Semua <span class="seg-count" id="cnt-all">0</span></button>
+          <button data-status="pending" onclick="setStatusTab(this)">Menunggu <span class="seg-count c-wait" id="cnt-pending">0</span></button>
+          <button data-status="approved" onclick="setStatusTab(this)"><span class="lg">Disetujui</span><span class="sm">Setuju</span> <span class="seg-count" id="cnt-approved">0</span></button>
+          <button data-status="rejected" onclick="setStatusTab(this)"><span class="lg">Ditolak</span><span class="sm">Tolak</span> <span class="seg-count" id="cnt-rejected">0</span></button>
         </div>
-        <div class="rt-card pending">
-          <div class="label">Menunggu Persetujuan</div>
-          <div class="value" id="stat-pending">0</div>
-          <div class="sub">retur pending</div>
+        <div class="rt-month" id="rt-month">Bulan ini: <strong>0 retur</strong> · <strong>Rp 0</strong></div>
+      </div>
+      <input type="hidden" id="filter-status" value="">
+
+      <!-- Filter -->
+      <div class="filter-bar">
+        <div class="search-input-wrap" style="flex:1;max-width:360px">
+          <span class="search-icon"><span data-ico="search"></span></span>
+          <input type="text" id="filter-search" placeholder="Cari no. retur / toko / no. faktur..." oninput="renderTable()">
         </div>
-        <div class="rt-card approve">
-          <div class="label">Disetujui</div>
-          <div class="value" id="stat-approved">0</div>
-          <div class="sub">retur disetujui</div>
+        <div class="date-range-wrap" id="date-range-wrap">
+          <input type="text" id="filter-date-range" placeholder="📅 Semua tanggal" readonly>
+          <button type="button" class="date-range-clear" title="Hapus filter tanggal">✕</button>
+          <input type="hidden" id="filter-from">
+          <input type="hidden" id="filter-to">
         </div>
-        <div class="rt-card nilai">
-          <div class="label">Total Nilai Retur</div>
-          <div class="value" id="stat-nilai">Rp 0</div>
-          <div class="sub">bulan ini</div>
-        </div>
+        <button class="btn btn-ghost btn-sm" onclick="clearFilters()">Reset</button>
+        <span class="text-muted" style="font-size:12.5px;margin-left:auto">Retur menunggu selalu tampil, walau di luar rentang tanggal</span>
       </div>
 
-      <!-- Filter bar -->
-      <div class="card" style="padding:14px 18px; margin-bottom:16px;">
-        <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end;">
-          <div style="flex:1; min-width:180px;">
-            <label class="form-label" style="font-size:11px;">Cari No. Retur / Customer</label>
-            <input type="text" id="filter-search" class="form-control" placeholder="Cari…" oninput="renderTable()">
-          </div>
-          <div>
-            <label class="form-label" style="font-size:11px;">Status</label>
-            <select id="filter-status" class="form-control" onchange="renderTable()">
-              <option value="">Semua Status</option>
-              <option value="pending">Pending</option>
-              <option value="approved">Disetujui</option>
-              <option value="rejected">Ditolak</option>
-            </select>
-          </div>
-          <div>
-            <label class="form-label" style="font-size:11px;">Dari Tanggal</label>
-            <input type="date" id="filter-from" class="form-control" onchange="renderTable()">
-          </div>
-          <div>
-            <label class="form-label" style="font-size:11px;">Sampai Tanggal</label>
-            <input type="date" id="filter-to" class="form-control" onchange="renderTable()">
-          </div>
-          <button class="btn btn-secondary" onclick="clearFilters()">✕ Reset</button>
-        </div>
-      </div>
-
-      <!-- Returns Table -->
+      <!-- Daftar retur -->
       <div class="card">
-        <div style="padding:16px 20px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between;">
-          <h3 style="margin:0; font-size:15px; font-weight:700;">Daftar Retur</h3>
-          <span id="retur-count" style="font-size:12px; color:var(--text-muted);"></span>
+        <div class="card-header">
+          <h3>Daftar Retur <span id="retur-count" class="badge badge-info" style="margin-left:6px">0</span></h3>
         </div>
-        <div style="overflow-x:auto;">
-          <table class="table" id="retur-table">
+        <div class="table-wrap rt-table-wrap">
+          <table class="table rt-table" id="retur-table">
             <thead>
               <tr>
-                <th>#</th>
                 <th>No. Retur</th>
-                <th>Tanggal</th>
-                <th>Customer</th>
-                <th>No. Faktur</th>
-                <th>Alasan</th>
-                <th>Jumlah Item</th>
-                <th>Total Nilai</th>
+                <th>Toko</th>
+                <th>Faktur Asal</th>
+                <th>Nilai Retur</th>
                 <th>Status</th>
                 <th>Aksi</th>
               </tr>
             </thead>
             <tbody id="retur-tbody">
-              <tr><td colspan="10" style="text-align:center; padding:40px; color:var(--text-muted);">Memuat data…</td></tr>
+              <tr><td colspan="6" style="text-align:center; padding:40px; color:var(--text-muted);">Memuat data…</td></tr>
             </tbody>
           </table>
         </div>
+        <div id="retur-mobile"></div>
       </div>
 
-    </div><!-- /content -->
+    </main>
   </div><!-- /main -->
 </div><!-- /layout -->
 
@@ -351,9 +418,9 @@
           </div>
 
           <!-- Summary -->
-          <div style="background:#f8fafc; border-radius:8px; padding:12px 16px; margin-bottom:4px; display:flex; justify-content:space-between; align-items:center;">
-            <span style="font-size:13px; font-weight:600;">Total Nilai Retur:</span>
-            <span id="retur-total-val" style="font-size:16px; font-weight:800; color:var(--primary);">Rp 0</span>
+          <div class="rt-sum">
+            <span>Total nilai retur</span>
+            <span id="retur-total-val">Rp 0</span>
           </div>
         </div>
       </div>
@@ -362,7 +429,7 @@
     <div class="modal-footer">
       <button class="btn btn-secondary" onclick="closeCreateModal()">Batal</button>
       <button class="btn btn-primary" id="btn-submit-retur" onclick="submitRetur()" style="display:none" disabled>
-        📤 Ajukan Retur
+        Ajukan Retur
       </button>
     </div>
   </div>
@@ -414,18 +481,18 @@
 <div id="modal-edit-retur" class="modal-overlay">
   <div class="modal" style="max-width:560px;width:95%;">
     <div class="modal-header">
-      <h3>✏️ Edit Qty Retur</h3>
+      <h3>Edit Qty Retur</h3>
       <button class="modal-close" onclick="closeModal('modal-edit-retur')">×</button>
     </div>
     <div class="modal-body">
-      <div id="edit-retur-warning" style="display:none;background:#fef9c3;border:1px solid #fbbf24;border-radius:8px;padding:10px 14px;margin-bottom:14px;font-size:13px;color:#92400e;">
-        ⚠️ Retur ini sudah <strong>Disetujui</strong> — mengubah qty akan menyesuaikan stok produk secara otomatis.
+      <div id="edit-retur-warning" style="display:none;background:var(--wait-soft);border-radius:12px;padding:10px 14px;margin-bottom:14px;font-size:13px;color:#78350F;">
+        Retur ini sudah <strong>Disetujui</strong> — mengubah qty akan menyesuaikan stok produk secara otomatis.
       </div>
       <div id="edit-retur-items"></div>
     </div>
     <div class="modal-footer">
       <button class="btn btn-secondary" onclick="closeModal('modal-edit-retur')">Batal</button>
-      <button class="btn btn-primary" id="btn-save-retur-edit" onclick="saveReturEdit()">💾 Simpan</button>
+      <button class="btn btn-primary" id="btn-save-retur-edit" onclick="saveReturEdit()">Simpan</button>
     </div>
   </div>
 </div>
@@ -434,6 +501,8 @@
 <div id="print-area"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/tom-select@2/dist/js/tom-select.complete.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/l10n/id.js"></script>
 <script src="js/config.js"></script>
 <script src="js/utils.js"></script>
 <script src="js/auth.js"></script>
@@ -446,6 +515,25 @@
   let rejectTargetId = null;
 
   const REASONS = ['Barang Rusak','Salah Kirim','Kelebihan Order','Kadaluarsa','Lainnya'];
+
+  // Ikon garis (warna ikut teks) — INV_ICO dari utils.js + ikon halaman ini
+  const RT_ICO = {
+    ...INV_ICO,
+    download: _ico('<path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/>'),
+    search:   _ico('<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/>'),
+    box:      _ico('<path d="M3.5 7.5 12 3l8.5 4.5v9L12 21l-8.5-4.5z"/><path d="M3.5 7.5 12 12l8.5-4.5M12 12v9"/>'),
+    camera:   _ico('<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>'),
+    doc:      _ico('<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/>'),
+  };
+  function fillIcons(root = document) {
+    root.querySelectorAll('[data-ico]').forEach(el => { el.outerHTML = RT_ICO[el.dataset.ico] || ''; });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => fillIcons());
+  else fillIcons();
+
+  const RSTATUS = { pending: ['st-pending', 'Menunggu'], approved: ['st-paid', 'Disetujui'], rejected: ['st-rejected', 'Ditolak'] };
+  const rStatusHtml = st => { const [c, t] = RSTATUS[st] || ['st-cancelled', st || '—']; return `<span class="st ${c}"><span class="st-txt">${t}</span></span>`; };
+  const totalQtyRetur = r => (r.return_items || []).reduce((s, it) => s + Number(it.quantity || 0), 0);
 
   const SETUP_SQL = `-- Jalankan di Supabase SQL Editor
 create table if not exists returns (
@@ -493,10 +581,13 @@ create table if not exists return_items (
       return;
     }
 
+    // Default: bulan berjalan (tanggal lokal, bukan UTC)
     const today = new Date();
-    const firstDay = new Date(today.getFullYear(), today.getMonth(), 1);
-    document.getElementById('filter-from').value = firstDay.toISOString().split('T')[0];
-    document.getElementById('filter-to').value   = today.toISOString().split('T')[0];
+    const ymd = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    setupDateRangeFilter();
+    dateRange.setRange(ymd(new Date(today.getFullYear(), today.getMonth(), 1)), ymd(today), false);
+    document.getElementById('filter-from').value = dateRange.from;
+    document.getElementById('filter-to').value   = dateRange.to;
 
     await Promise.all([loadReturns(), loadCustomersForRetur()]);
   }
@@ -550,8 +641,8 @@ create table if not exists return_items (
 
     document.getElementById('inv-list-wrap').innerHTML = data.map(inv => {
       const statusBadge = inv.verification_status === 'approved'
-        ? '<span style="background:#dcfce7;color:#166534;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:700">✓ Terverifikasi</span>'
-        : '<span style="background:#fef9c3;color:#92400e;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:700">Belum Verifikasi</span>';
+        ? '<span class="vchip ok">Terverifikasi</span>'
+        : '<span class="vchip wait">Belum verifikasi</span>';
       return `<div class="inv-card" onclick="selectInvoiceCard('${inv.id}', this)">
         <div style="display:flex;justify-content:space-between;align-items:center">
           <span class="inv-card-no">${escapeHtml(inv.invoice_number)}</span>
@@ -596,7 +687,7 @@ create table if not exists return_items (
     document.getElementById('setup-sql').textContent = SETUP_SQL;
     document.getElementById('stats-grid').style.display = 'none';
     document.getElementById('retur-tbody').innerHTML =
-      `<tr><td colspan="10" style="text-align:center;padding:40px;color:var(--text-muted);">Tabel belum dibuat. Ikuti petunjuk di atas.</td></tr>`;
+      `<tr><td colspan="6" style="text-align:center;padding:40px;color:var(--text-muted);">Tabel belum dibuat. Ikuti petunjuk di atas.</td></tr>`;
   }
 
   function copySetupSql() {
@@ -621,16 +712,26 @@ create table if not exists return_items (
   function updateStats() {
     const now = new Date();
     const thisMonth = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
-
-    const monthly  = allReturns.filter(r => (r.return_date||'').startsWith(thisMonth));
-    const pending  = allReturns.filter(r => r.status === 'pending');
-    const approved = allReturns.filter(r => r.status === 'approved');
+    // Retur ditolak tidak dihitung ke nilai — tidak mengubah stok maupun piutang
+    const monthly = allReturns.filter(r => (r.return_date||'').startsWith(thisMonth) && r.status !== 'rejected');
     const totalNilai = monthly.reduce((s,r) => s + Number(r.total_return_value||0), 0);
+    document.getElementById('rt-month').innerHTML =
+      `Bulan ini: <strong>${monthly.length} retur</strong> · <strong>${formatRupiah(totalNilai)}</strong>`;
+  }
 
-    document.getElementById('stat-total').textContent    = monthly.length;
-    document.getElementById('stat-pending').textContent  = pending.length;
-    document.getElementById('stat-approved').textContent = approved.length;
-    document.getElementById('stat-nilai').textContent    = formatRupiah(totalNilai);
+  function setStatusTab(btn) {
+    document.querySelectorAll('#status-tabs button').forEach(b => b.classList.toggle('active', b === btn));
+    document.getElementById('filter-status').value = btn.dataset.status;
+    renderTable();
+  }
+
+  let dateRange = null;
+  function setupDateRangeFilter() {
+    dateRange = createDateRangeFilter(document.getElementById('filter-date-range'), (from, to) => {
+      document.getElementById('filter-from').value = from;
+      document.getElementById('filter-to').value   = to;
+      renderTable();
+    });
   }
 
   // ── Render Table ───────────────────────────────────────────────────────
@@ -643,8 +744,7 @@ create table if not exists return_items (
     // Retur 'pending' selalu tampil walau di luar rentang tanggal — default
     // filternya bulan berjalan, dan retur yang belum diproses dari bulan lalu
     // (termasuk yang diinput gudang) tidak boleh "hilang" dari tabel.
-    filteredReturns = allReturns.filter(r => {
-      if (status && r.status !== status) return false;
+    const base = allReturns.filter(r => {
       if (r.status !== 'pending') {
         if (from && r.return_date < from) return false;
         if (to   && r.return_date > to)   return false;
@@ -655,53 +755,80 @@ create table if not exists return_items (
       }
       return true;
     });
+    // Angka di tab = isi tab itu dengan cari + tanggal yang sama
+    const cnt = st => base.filter(r => r.status === st).length;
+    [['cnt-all', base.length], ['cnt-pending', cnt('pending')], ['cnt-approved', cnt('approved')], ['cnt-rejected', cnt('rejected')]]
+      .forEach(([id, n]) => { const el = document.getElementById(id); el.textContent = n; el.classList.toggle('zero', !n); });
 
+    filteredReturns = status ? base.filter(r => r.status === status) : base;
     // Yang menunggu persetujuan di atas, sisanya tetap urut terbaru dulu
     filteredReturns.sort((a, b) => (b.status === 'pending') - (a.status === 'pending'));
 
-    document.getElementById('retur-count').textContent = `${filteredReturns.length} retur`;
+    document.getElementById('retur-count').textContent = filteredReturns.length;
+    renderMobileCards();
 
     const tbody = document.getElementById('retur-tbody');
     if (!filteredReturns.length) {
-      tbody.innerHTML = `<tr><td colspan="10" style="text-align:center;padding:40px;color:var(--text-muted);">Tidak ada data retur</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="6"><div class="empty-state"><div class="empty-icon">↩️</div><h4>Tidak ada retur</h4><p>Coba ganti tab, kata kunci, atau rentang tanggal</p></div></td></tr>`;
       return;
     }
 
-    tbody.innerHTML = filteredReturns.map((r, i) => {
-      const items = r.return_items || [];
-      const totalQty = items.reduce((s,it) => s + it.quantity, 0);
-      const badgeClass = r.status === 'pending' ? 'badge-pending' : r.status === 'approved' ? 'badge-approved' : 'badge-rejected';
-      const statusLabel = r.status === 'pending' ? 'Pending' : r.status === 'approved' ? 'Disetujui' : 'Ditolak';
-
-      const actionBtns = r.status === 'pending'
-        ? `<div class="action-btns">
-             <button class="btn-sm btn-detail" onclick="openDetailModal('${r.id}')">🔍 Detail</button>
-             <button class="btn-sm btn-approve" onclick="approveRetur('${r.id}')">✅ Setujui</button>
-             <button class="btn-sm btn-reject"  onclick="openRejectModal('${r.id}')">❌ Tolak</button>
-           </div>`
-        : `<button class="btn-sm btn-detail" onclick="openDetailModal('${r.id}')">🔍 Detail</button>`;
-
+    tbody.innerHTML = filteredReturns.map(r => {
+      const isPending = r.status === 'pending';
       return `<tr>
-        <td style="color:var(--text-muted);font-size:12px;">${i+1}</td>
-        <td><strong>${escapeHtml(r.return_number||'-')}</strong>${r.source === 'gudang' ? `<div class="src-gudang" title="Diinput dari halaman Retur Toko oleh ${escapeHtml(r.created_by||'-')}">🏬 Gudang${r.photo_path ? ' · 📷' : ''}</div>` : ''}</td>
-        <td>${formatDate(r.return_date)}</td>
-        <td>${escapeHtml(r.customer_name||'-')}</td>
-        <td><span style="color:var(--primary);font-size:12px;">${escapeHtml(r.invoice_number||'-')}</span></td>
-        <td style="max-width:150px;"><span title="${escapeHtml(r.reason||'')}" style="font-size:12px;">${escapeHtml((r.reason||'-').substring(0,30))}${(r.reason||'').length>30?'…':''}</span></td>
-        <td style="text-align:center;">${totalQty} item</td>
-        <td style="text-align:right;font-weight:700;">${formatRupiah(r.total_return_value||0)}</td>
-        <td><span class="${badgeClass}">${statusLabel}</span></td>
-        <td>${actionBtns}</td>
+        <td class="rt-c-no"><strong class="inv-no">${escapeHtml(r.return_number||'-')}</strong>
+          <div class="inv-meta"><span>${RT_ICO.cal}${formatDate(r.return_date)}</span><span>${totalQtyRetur(r)} pcs</span></div>
+          ${flagsHtml(r)}</td>
+        <td><div class="rt-toko">${escapeHtml(r.customer_name||'-')}</div>
+          <div class="rt-reason" title="${escapeHtml(r.reason||'')}">${escapeHtml(r.reason||'-')}</div></td>
+        <td><span class="rt-inv">${escapeHtml(r.invoice_number||'-')}</span></td>
+        <td class="rt-total"><strong>${formatRupiah(r.total_return_value||0)}</strong></td>
+        <td>${rStatusHtml(r.status)}</td>
+        <td class="rt-c-act"><div class="table-actions">
+          ${isPending ? `<button class="btn btn-sm act-approve" onclick="approveRetur('${r.id}')">${RT_ICO.check}Setujui</button>` : ''}
+          <button class="btn btn-ghost btn-sm act-view tippy" data-tip="Lihat detail" onclick="openDetailModal('${r.id}')" aria-label="Detail">${RT_ICO.eye}</button>
+          ${isPending ? `<button class="btn btn-sm act-reject tippy" data-tip="Tolak retur" onclick="openRejectModal('${r.id}')" aria-label="Tolak">${RT_ICO.x}</button>` : ''}
+        </div></td>
       </tr>`;
+    }).join('');
+  }
+
+  function flagsHtml(r) {
+    if (r.source !== 'gudang') return '';
+    return `<div class="inv-flags"><span class="flag-gudang" title="Diinput dari halaman Retur Toko oleh ${escapeHtml(r.created_by||'-')}">${RT_ICO.box}Gudang</span>${r.photo_path ? `<span class="flag-foto">${RT_ICO.camera}Foto</span>` : ''}</div>`;
+  }
+
+  function renderMobileCards() {
+    const el = document.getElementById('retur-mobile');
+    if (!filteredReturns.length) {
+      el.innerHTML = `<div class="empty-state"><div class="empty-icon">↩️</div><h4>Tidak ada retur</h4><p>Coba ganti tab, kata kunci, atau rentang tanggal</p></div>`;
+      return;
+    }
+    el.innerHTML = filteredReturns.map(r => {
+      const isPending = r.status === 'pending';
+      const actions = isPending
+        ? `<button class="btn btn-ghost btn-sm act-view" onclick="openDetailModal('${r.id}')">${RT_ICO.eye}Detail</button>
+           <button class="btn btn-sm act-approve" onclick="approveRetur('${r.id}')">${RT_ICO.check}Setujui</button>
+           <button class="btn btn-sm act-reject" onclick="openRejectModal('${r.id}')" aria-label="Tolak">${RT_ICO.x}</button>`
+        : `<button class="btn btn-ghost btn-sm act-view" onclick="openDetailModal('${r.id}')">${RT_ICO.eye}Detail</button>`;
+      return `<div class="rt-card">
+        <div class="rt-card-top"><span class="rt-card-no">${escapeHtml(r.return_number||'-')}</span>${rStatusHtml(r.status)}</div>
+        <div class="rt-card-toko">${escapeHtml(r.customer_name||'-')}</div>
+        ${flagsHtml(r)}
+        <div class="rt-card-meta"><span>${RT_ICO.cal}${formatDate(r.return_date)}</span><span>${RT_ICO.doc}${escapeHtml(r.invoice_number||'-')}</span><span>${totalQtyRetur(r)} pcs</span></div>
+        ${r.reason ? `<div class="rt-card-reason">${escapeHtml(r.reason)}</div>` : ''}
+        <div class="rt-card-total">${formatRupiah(r.total_return_value||0)}</div>
+        <div class="rt-card-actions">${actions}</div>
+      </div>`;
     }).join('');
   }
 
   function clearFilters() {
     document.getElementById('filter-search').value = '';
-    document.getElementById('filter-status').value = '';
     document.getElementById('filter-from').value   = '';
     document.getElementById('filter-to').value     = '';
-    renderTable();
+    dateRange?.clear(false);
+    setStatusTab(document.querySelector('#status-tabs button[data-status=""]'));
   }
 
   // ── Invoice Search ─────────────────────────────────────────────────────
@@ -786,9 +913,9 @@ create table if not exists return_items (
   async function renderFoundInvoice(inv) {
     document.getElementById('inv-found-no').textContent = inv.invoice_number;
     document.getElementById('inv-found-meta').innerHTML =
-      `Customer: <strong>${escapeHtml(inv.customer_name||'')}</strong> &nbsp;|&nbsp;
-       Tanggal: <strong>${formatDate(inv.invoice_date)}</strong> &nbsp;|&nbsp;
-       Total: <strong>${formatRupiah(inv.total||0)}</strong>`;
+      `<span>Toko <strong>${escapeHtml(inv.store_name || inv.customer_name || '')}</strong></span>
+       <span>Tanggal <strong>${formatDate(inv.invoice_date)}</strong></span>
+       <span>Total <strong>${formatRupiah(inv.total||0)}</strong></span>`;
 
     // Set today's date
     document.getElementById('retur-date').value = new Date().toISOString().split('T')[0];
@@ -838,8 +965,8 @@ create table if not exists return_items (
         <td style="color:var(--text-muted);font-size:12px;">${escapeHtml(sku)}</td>
         <td style="text-align:center;">
           ${qty}
-          ${sudah > 0 ? `<div style="font-size:11px;color:#d97706;font-weight:600">sudah diretur ${sudah}</div>` : ''}
-          ${habis ? `<div style="font-size:11px;color:#dc2626;font-weight:600">tidak bisa diretur lagi</div>` : ''}
+          ${sudah > 0 ? `<div style="font-size:11px;color:var(--wait);font-weight:600">sudah diretur ${sudah}</div>` : ''}
+          ${habis ? `<div style="font-size:11px;color:var(--down);font-weight:600">tidak bisa diretur lagi</div>` : ''}
         </td>
         <td style="text-align:center;">
           <input type="number" id="qty-retur-${i}" min="1" max="${maxQty}" value="${habis ? 0 : 1}"
@@ -1111,85 +1238,58 @@ create table if not exists return_items (
     if (!ret) return;
 
     const items = ret.return_items || [];
-    const statusLabel = ret.status === 'pending' ? '🟡 Pending' : ret.status === 'approved' ? '🟢 Disetujui' : '🔴 Ditolak';
 
     const itemsHtml = items.map(it => `<tr>
-      <td>${escapeHtml(it.product_name||'-')}</td>
-      <td style="color:var(--text-muted);font-size:12px;">${escapeHtml(it.sku||'-')}</td>
+      <td><div style="font-weight:600;color:var(--ink)">${escapeHtml(it.product_name||'-')}</div></td>
+      <td class="dt-col-sku dt-sku">${escapeHtml(it.sku||'-')}</td>
       <td class="num">${it.quantity}</td>
-      <td class="num">${formatRupiah(it.unit_price||0)}</td>
-      <td class="num" style="font-weight:700;">${formatRupiah(it.subtotal||0)}</td>
+      <td class="num dt-col-harga">${formatRupiah(it.unit_price||0)}</td>
+      <td class="num" style="font-weight:700;color:var(--ink)">${formatRupiah(it.subtotal||0)}</td>
     </tr>`).join('');
 
     const notesDisplay = (ret.notes||'').replace(/\[Ditolak:.+\]/g, '').trim();
     const rejectReason = (ret.notes||'').match(/\[Ditolak: (.+)\]/);
 
     document.getElementById('detail-content').innerHTML = `
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px;">
-        <div>
-          <div style="font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;margin-bottom:2px;">No. Retur</div>
-          <div style="font-size:15px;font-weight:800;">${escapeHtml(ret.return_number)}</div>
-        </div>
-        <div>
-          <div style="font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;margin-bottom:2px;">Status</div>
-          <div style="font-size:14px;font-weight:700;">${statusLabel}</div>
-        </div>
-        <div>
-          <div style="font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;margin-bottom:2px;">Customer</div>
-          <div style="font-weight:600;">${escapeHtml(ret.customer_name||'-')}</div>
-        </div>
-        <div>
-          <div style="font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;margin-bottom:2px;">Faktur Asal</div>
-          <div style="color:var(--primary);font-weight:600;">${escapeHtml(ret.invoice_number||'-')}</div>
-        </div>
-        <div>
-          <div style="font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;margin-bottom:2px;">Tanggal Retur</div>
-          <div>${formatDate(ret.return_date)}</div>
-        </div>
-        <div>
-          <div style="font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;margin-bottom:2px;">Diproses Oleh</div>
-          <div>${escapeHtml(ret.handled_by||ret.created_by||'-')}</div>
-        </div>
-        ${ret.source === 'gudang' ? `<div style="grid-column:1/-1;background:#fef3c7;border-radius:8px;padding:8px 12px;font-size:13px;color:#92400e;">
-          🏬 Diinput gudang oleh <strong>${escapeHtml(ret.created_by||'-')}</strong> lewat halaman Retur Toko — faktur asal dipilih karyawan, atau otomatis (faktur terbaru toko ini yang berisi barang tsb). Pastikan barang fisiknya sudah diterima sebelum menyetujui.
-        </div>` : ''}
-        <div style="grid-column:1/-1;">
-          <div style="font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;margin-bottom:2px;">Alasan Retur</div>
-          <div>${escapeHtml(ret.reason||'-')}</div>
-        </div>
-        ${notesDisplay ? `<div style="grid-column:1/-1;">
-          <div style="font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;margin-bottom:2px;">Catatan</div>
-          <div style="font-size:13px;color:var(--text-muted);">${escapeHtml(notesDisplay)}</div>
-        </div>` : ''}
-        ${ret.photo_path ? `<div style="grid-column:1/-1;">
-          <div style="font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;margin-bottom:4px;">Foto Barang</div>
-          <a id="detail-photo-link" target="_blank" rel="noopener" style="display:inline-block;">
-            <img id="detail-photo" alt="Foto barang retur" style="max-width:220px;max-height:220px;border-radius:8px;border:1px solid var(--border);display:none;">
-          </a>
-          <div id="detail-photo-status" style="font-size:12px;color:var(--text-muted);">Memuat foto...</div>
-        </div>` : ''}
-        ${rejectReason ? `<div style="grid-column:1/-1; background:#fee2e2; border-radius:8px; padding:10px 14px;">
-          <div style="font-size:11px;font-weight:700;color:#991b1b;text-transform:uppercase;margin-bottom:2px;">Alasan Penolakan</div>
-          <div style="color:#991b1b;">${escapeHtml(rejectReason[1])}</div>
-        </div>` : ''}
+      <div class="dt-info">
+        <div class="dt-kv"><span>No. Retur</span><strong style="color:var(--brand)">${escapeHtml(ret.return_number)}</strong></div>
+        <div class="dt-kv"><span>Status</span><strong>${rStatusHtml(ret.status)}</strong></div>
+        <div class="dt-kv k-tgl"><span>Tanggal Retur</span><strong>${formatDate(ret.return_date)}</strong></div>
+        <div class="dt-kv dt-span2 k-late"><span>Toko</span><strong>${escapeHtml(ret.customer_name||'-')}</strong></div>
+        <div class="dt-kv k-inv"><span>Faktur Asal</span><strong>${escapeHtml(ret.invoice_number||'-')}</strong></div>
+        <div class="dt-kv dt-span2 k-late"><span>Alasan</span><strong>${escapeHtml(ret.reason||'-')}</strong></div>
+        <div class="dt-kv k-late"><span>Diproses Oleh</span><strong>${escapeHtml(ret.handled_by||ret.created_by||'-')}</strong></div>
+        ${notesDisplay ? `<div class="dt-kv dt-full k-last"><span>Catatan</span><strong style="font-weight:500">${escapeHtml(notesDisplay)}</strong></div>` : ''}
       </div>
+      ${ret.source === 'gudang' ? `<div class="dt-note gudang">
+        Diinput gudang oleh <b>${escapeHtml(ret.created_by||'-')}</b> lewat halaman Retur Toko — faktur asal dipilih karyawan, atau otomatis (faktur terbaru toko ini yang berisi barang tsb). Pastikan barang fisiknya sudah diterima sebelum menyetujui.
+      </div>` : ''}
+      ${rejectReason ? `<div class="dt-note tolak"><b>Alasan penolakan:</b> ${escapeHtml(rejectReason[1])}</div>` : ''}
+      ${ret.photo_path ? `<div class="dt-photo" style="margin-bottom:14px">
+        <div class="dt-items-title">Foto barang</div>
+        <a id="detail-photo-link" target="_blank" rel="noopener" style="display:inline-block;">
+          <img id="detail-photo" alt="Foto barang retur" style="display:none;">
+        </a>
+        <div id="detail-photo-status" style="font-size:12px;color:var(--text-muted);margin-top:4px">Memuat foto...</div>
+      </div>` : ''}
 
-      <div style="font-size:12px;font-weight:700;color:var(--text-muted);text-transform:uppercase;margin-bottom:8px;">Barang Diretur</div>
+      <div class="dt-items-title">Barang diretur</div>
       <table class="detail-items-table">
         <thead>
           <tr>
-            <th>Nama Produk</th>
-            <th>SKU</th>
+            <th>Produk</th>
+            <th class="dt-col-sku">SKU</th>
             <th class="num">Qty</th>
-            <th class="num">Harga Satuan</th>
+            <th class="num dt-col-harga">Harga</th>
             <th class="num">Subtotal</th>
           </tr>
         </thead>
         <tbody>${itemsHtml}</tbody>
         <tfoot>
           <tr>
-            <td colspan="4" style="text-align:right;font-weight:700;padding:10px 12px;">Total Nilai Retur</td>
-            <td class="num" style="font-weight:800;font-size:15px;color:var(--primary);">${formatRupiah(ret.total_return_value||0)}</td>
+            <td colspan="2" style="font-weight:600;color:#3F3F46">Total nilai retur</td>
+            <td class="dt-col-harga"></td><td class="dt-col-sku"></td>
+            <td class="num" style="font-weight:800;font-size:16px;color:var(--ink);">${formatRupiah(ret.total_return_value||0)}</td>
           </tr>
         </tfoot>
       </table>`;
@@ -1197,14 +1297,14 @@ create table if not exists return_items (
     // Footer buttons
     const footer = document.getElementById('detail-footer');
     const pendingBtns = ret.status === 'pending'
-      ? `<button class="btn btn-success" onclick="closeDetailModal(); approveRetur('${ret.id}')">✅ Setujui Retur</button>
-         <button class="btn btn-danger"  onclick="closeDetailModal(); openRejectModal('${ret.id}')">❌ Tolak</button>`
+      ? `<button class="btn act-reject" onclick="closeDetailModal(); openRejectModal('${ret.id}')">${RT_ICO.x}Tolak</button>
+         <button class="btn btn-success" onclick="closeDetailModal(); approveRetur('${ret.id}')">${RT_ICO.check}Setujui Retur</button>`
       : '';
     footer.innerHTML = `
-      <button class="btn btn-secondary" onclick="printRetur('${ret.id}')">🖨️ Print</button>
-      <button class="btn" style="background:#f59e0b;color:#fff;" onclick="openEditRetur('${ret.id}')">✏️ Edit Qty</button>
-      ${pendingBtns}
-      <button class="btn btn-secondary" onclick="closeDetailModal()">Tutup</button>`;
+      <button class="btn btn-ghost" onclick="printRetur('${ret.id}')">${RT_ICO.print}Print</button>
+      <button class="btn btn-ghost" onclick="openEditRetur('${ret.id}')">${RT_ICO.edit}Edit Qty</button>
+      <button class="btn btn-ghost dt-tutup" onclick="closeDetailModal()" style="margin-left:auto">Tutup</button>
+      ${pendingBtns}`;
 
     openModal('modal-detail');
     if (ret.photo_path) loadDetailPhoto(ret.photo_path);

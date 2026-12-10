@@ -658,5 +658,11 @@ function createDateRangeFilter(inputEl, onChange, { extraPresets = [] } = {}) {
     get from() { return state.from; },
     get to()   { return state.to; },
     clear(emit = true) { fp?.clear(false); set('', '', emit); },
+    // Isi rentang dari kode (mis. default "bulan ini" saat halaman dibuka)
+    setRange(from, to, emit = true) {
+      if (!from) { fp?.clear(false); set('', '', emit); return; }
+      fp?.setDate([from, to || from], false);
+      set(from, to || from, emit);
+    },
   };
 }
