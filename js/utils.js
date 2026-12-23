@@ -330,6 +330,7 @@ async function fetchAll(queryFn, pageSize = 1000) {
 // opts.blockNoPrice = produk yang harga jualnya belum diisi tidak bisa dipilih
 // (sales.html). Tanpa itu cuma diberi tanda di dropdown. Label tanda dirender
 // terpisah dari `text` — `text` dipakai sebagai product_name saat simpan faktur.
+// opts.tagOf(id) = label kecil di dropdown (mis. '🎁 12+1'), dirender terpisah juga.
 function createProductTomSelect(sel, productList, onChange, opts = {}) {
   return new TomSelect(sel, {
     placeholder: '— Cari & pilih produk —',
@@ -343,6 +344,8 @@ function createProductTomSelect(sel, productList, onChange, opts = {}) {
     render: {
       option: (d, esc) => `<div${d.disabled ? ' style="opacity:.55"' : ''}>${esc(d.text)}${d.noPrice
         ? ' <span style="font-size:10.5px;font-weight:700;color:#92400e;background:#fef3c7;padding:1px 5px;border-radius:4px;white-space:nowrap">⚠️ harga belum diisi</span>'
+        : ''}${opts.tagOf?.(d.value)
+        ? ` <span style="font-size:10.5px;font-weight:700;color:#9d174d;background:#fce7f3;padding:1px 5px;border-radius:4px;white-space:nowrap">${esc(opts.tagOf(d.value))}</span>`
         : ''}</div>`,
     },
     onChange,
