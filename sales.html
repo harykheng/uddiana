@@ -907,8 +907,9 @@
 
   // ── PROMO BONUS (12+1) ────────────────────────────────────────────────────
   // Daftar promo dari discounts.html (product_bonus_promos, migration53). Di sini cuma
-  // PENGINGAT: bonusnya tetap baris 🎁 Bonus biasa supaya stok terpotong, harga dijadikan
-  // Rp 0 oleh admin. Tidak ada yang ditambahkan ke faktur tanpa ditekan sales.
+  // PENGINGAT: bonusnya tetap baris 🎁 Bonus biasa supaya stok terpotong, dan tidak ada
+  // yang ditambahkan ke faktur tanpa ditekan sales. Baris bonus yang masih dalam jatah
+  // promo otomatis Rp 0 (bonusGratis); di luar itu harga normal, admin yang memutuskan.
   let promoByProduct = new Map();   // product_id → { buy_qty, free_qty }
 
   async function loadBonusPromos() {
@@ -958,8 +959,27 @@
       });
   }
 
+  // Bonus otomatis Rp 0 cuma selama total bonus produk itu tidak melebihi jatah promonya —
+  // supaya centang 🎁 Bonus tidak bisa menggratiskan sembarang barang.
+  function bonusGratis(row) {
+    const pid = row.dataset.productId;
+    if (row.dataset.bonus !== '1' || !pid) return false;
+    if (!promoByProduct.has(pid)) {
+      // Promonya sudah dimatikan setelah faktur dibuat: yang sudah tersimpan Rp 0 tetap Rp 0
+      return row.dataset.gratisPid === pid
+        && (parseFloat(row.querySelector('.item-qty-input').value) || 0) <= Number(row.dataset.gratisQty);
+    }
+    const st = statusPromo('#' + row.parentElement.id).find(x => x.pid === pid);
+    return !!st && st.ada <= st.jatah;
+  }
+
   function renderPromoHints(scopeSel) {
-    document.querySelectorAll(`${scopeSel} .item-promo`).forEach(el => { el.innerHTML = ''; });
+    document.querySelectorAll(`${scopeSel} .item-row`).forEach(row => {
+      row.querySelector('.item-promo').innerHTML = row.dataset.bonus !== '1' || !row.dataset.productId ? ''
+        : row.dataset.gratis === '1'
+          ? '<div class="promo-hint ok">🎁 Gratis, harga otomatis Rp 0.</div>'
+          : '<div class="promo-hint over">Di luar jatah promo: masih harga normal, admin yang menentukan saat verifikasi.</div>';
+    });
     statusPromo(scopeSel).forEach(({ row, promo, qty, jatah, ada, unit }) => {
       const u = escapeHtml(unit);
       const judul = `🎁 Promo ${promo.buy_qty}+${promo.free_qty}`;
@@ -1830,9 +1850,9 @@
   // ─────────────────────────────────────────────────────────────────────────
   // BONUS & PRODUK KEMBAR
   // Bonus (mis. beli 12 gratis 1) diinput sebagai baris kedua produk yang sama atau
-  // produk lain, supaya stok tetap terpotong. Admin yang menjadikan harganya Rp 0 saat
-  // verifikasi. Di sini baris bonus cuma DITANDAI (badge + baris di catatan faktur) —
-  // tidak ada kolom baru di database, harga & subtotal tidak diubah.
+  // produk lain, supaya stok tetap terpotong. Dalam jatah promo (bonusGratis) harganya
+  // otomatis Rp 0; di luar itu cuma DITANDAI (badge + baris di catatan faktur) dan admin
+  // yang menjadikannya Rp 0 saat verifikasi. Tidak ada kolom baru di database.
   // Baris reguler kembar (bukan bonus) ditanyakan lewat modal supaya double input
   // tidak lolos diam-diam.
   // ─────────────────────────────────────────────────────────────────────────
@@ -1977,8 +1997,7 @@
       if (sel && sel.tomselect) sel.tomselect.destroy();
       el.remove();
     }
-    renderPromoHints('#items-list');
-    recalcTotal();
+    recalcItem();   // hapus baris reguler bisa menghilangkan jatah bonus baris lain
   }
 
   function updateItemPrice(sel) {
@@ -2023,7 +2042,17 @@
 
     const productId = row.dataset.productId;
     const basePrice = Number(row.dataset.basePrice) || 0;
-    if (productId && basePrice > 0) applyItemDiscount(row, productId, basePrice, qty, customerId, rows);
+    const gratis = bonusGratis(row);
+    row.dataset.gratis = gratis ? '1' : '0';
+    if (gratis) {
+      row.querySelector('.item-price-input').value = 0;
+      row.querySelector('.item-disc-badges').innerHTML = '';
+      const origEl = row.querySelector('.item-price-original');
+      origEl.textContent = `Harga normal: ${formatCurrency(basePrice)}`;
+      origEl.style.display = 'block';
+      row.dataset.discType = 'percent';
+      row.dataset.disc = row.dataset.disc2 = 0;
+    } else if (productId && basePrice > 0) applyItemDiscount(row, productId, basePrice, qty, customerId, rows);
 
     const errEl = row.querySelector('.qty-error');
     if (errEl) {
@@ -2041,7 +2070,7 @@
     // ke rupiah untuk ditampilkan). Kalau diturunkan dari sana ada dua pembulatan
     // dan hasilnya beda Rp 100 dari invoices.html pada ~14% kombinasi.
     const hargaKatalog = basePrice || parseFormattedNumber(row.querySelector('.item-price-input').value) || 0;
-    const sub = hitungSubtotalBaris(qty, hargaKatalog, row.dataset.discType || 'percent',
+    const sub = gratis ? 0 : hitungSubtotalBaris(qty, hargaKatalog, row.dataset.discType || 'percent',
                                     Number(row.dataset.disc) || 0, Number(row.dataset.disc2) || 0);
     const subInput = document.getElementById(subPrefix + row.id.replace(/^(edit-)?item-/, ''));
     if (subInput) subInput.value = Number(sub).toLocaleString('id-ID');
@@ -2103,7 +2132,8 @@ function recalcTotal() {
       const sel = row.querySelector('.item-product-sel');
       const qty      = parseFloat(row.querySelector('.item-qty-input').value) || 0;
       const price    = parseFormattedNumber(row.querySelector('.item-price-input').value) || 0;
-      const subtotal = parseFormattedNumber(row.querySelector('.item-subtotal-input')?.value) || (qty * price);
+      const gratis   = row.dataset.gratis === '1';   // bonus dalam jatah promo → Rp 0
+      const subtotal = gratis ? 0 : parseFormattedNumber(row.querySelector('.item-subtotal-input')?.value) || (qty * price);
       if (!sel.value) continue;
       if (qty <= 0) { showToast('Qty harus lebih dari 0', 'error'); btn.disabled = false; btn.textContent = 'Kirim Faktur'; return; }
       const opt = sel.options[sel.selectedIndex];
@@ -2127,7 +2157,7 @@ function recalcTotal() {
       if (qty > stock) { showToast(`Stok "${opt.text.split(' (')[0]}" tidak cukup (stok: ${stock})`, 'error'); btn.disabled = false; btn.textContent = 'Kirim Faktur'; return; }
       // Harga katalog asli + diskon dicatat terpisah (bukan cuma harga baru) supaya
       // laporan tetap bisa lihat margin & diskon yang sebenarnya diterapkan
-      const basePrice = Number(row.dataset.basePrice) || price;
+      const basePrice = row.dataset.gratis === '1' ? 0 : Number(row.dataset.basePrice) || price;
       items.push({
         product_id: sel.value,
         product_name: opt.text.split(' (Stok:')[0].trim(),
@@ -2292,7 +2322,7 @@ function recalcTotal() {
         addEditItem();
       } else {
         const itemBonus = cariItemBonus(items, inv.notes);
-        items.forEach(it => addEditItem(it.product_id, it.quantity, itemBonus.has(it)));
+        items.forEach(it => addEditItem(it.product_id, it.quantity, itemBonus.has(it), Number(it.subtotal) === 0));
       }
     } finally {
       editItemsLoading = false;
@@ -2302,7 +2332,7 @@ function recalcTotal() {
     openModal('modal-edit');
   }
 
-  function addEditItem(productId = null, qty = 1, isBonus = false) {
+  function addEditItem(productId = null, qty = 1, isBonus = false, sudahGratis = false) {
     const id = ++editItemCount;
     // Produk sudah dipilih langsung di HTML, bukan lewat ts.setValue() — setValue
     // ikut merender ulang daftar dropdown, terasa kalau faktur berisi puluhan item.
@@ -2351,6 +2381,7 @@ function recalcTotal() {
       div.dataset.bonus = '1';
       div.classList.add('is-bonus');
       div.querySelector('.bonus-cb').checked = true;
+      if (sudahGratis) { div.dataset.gratisPid = productId; div.dataset.gratisQty = qty; }
     }
 
     const sel = div.querySelector('.item-product-sel');
@@ -2369,8 +2400,7 @@ function recalcTotal() {
       }
       el.remove();
     }
-    renderPromoHints('#edit-items-list');
-    recalcEditTotal();
+    recalcEditItem();   // hapus baris reguler bisa menghilangkan jatah bonus baris lain
   }
 
   function updateEditItemPrice(sel, id) {
@@ -2493,7 +2523,7 @@ function recalcTotal() {
         showToast(`Harga jual "${opt.text.split(' (')[0]}" belum diisi admin — hapus barang ini dari faktur`, 'error');
         btn.disabled = false; btn.textContent = '💾 Simpan Perubahan'; return;
       }
-      const basePrice = Number(row.dataset.basePrice) || price;
+      const basePrice = row.dataset.gratis === '1' ? 0 : Number(row.dataset.basePrice) || price;
       items.push({
         product_id:      sel.value,
         product_name:    opt.text.split(' (')[0].trim(),
