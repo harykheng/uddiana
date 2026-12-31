@@ -990,8 +990,11 @@
 
     // Harga jual produk ikut harga di faktur (bukan bagian stok, jadi di luar transaksi)
     for (const r of parsedRows) {
-      const productUpdate = { price: r.price, price_verified_at: new Date().toISOString() };
+      // Baris bonus (harga dijadikan Rp 0) bukan harga jual — kalau ikut ditulis, produknya
+      // jadi "belum ada harga jual": tidak bisa dijual sales & hilang dari katalog.
+      const productUpdate = r.price > 0 ? { price: r.price, price_verified_at: new Date().toISOString() } : {};
       if (r.cost !== null && r.cost > 0) productUpdate.cost = r.cost;
+      if (!Object.keys(productUpdate).length) continue;
       await supabase.from('products').update(productUpdate).eq('id', r.productId);
     }
 

@@ -149,6 +149,15 @@
     .bonus-toggle input { width: 16px; height: 16px; margin: 0; cursor: pointer; }
     .item-row.is-bonus { background: #fffbeb; border-color: #f59e0b; }
     .item-row.is-bonus .item-label { color: #b45309; }
+    /* Promo bonus (12+1) */
+    .promo-tag { display: inline-block; background: #fce7f3; color: #9d174d; font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px; white-space: nowrap; }
+    .promo-banner { display: flex; align-items: center; gap: 10px; width: 100%; background: #fdf2f8; border: 1.5px solid #f9a8d4; border-radius: 10px; padding: 11px 14px; margin-bottom: 12px; font-size: 13px; font-family: inherit; color: #9d174d; text-align: left; cursor: pointer; }
+    .promo-banner span { flex: 1; }
+    .promo-hint { margin: 6px 0 10px; border-radius: 8px; padding: 8px 10px; font-size: 12.5px; line-height: 1.45; background: #fdf2f8; color: #9d174d; }
+    .promo-hint.due { background: #fce7f3; border: 1.5px solid #ec4899; font-weight: 600; }
+    .promo-hint.ok { background: #dcfce7; color: #166534; }
+    .promo-hint.over { background: #fef3c7; color: #92400e; }
+    .promo-hint button { display: block; width: 100%; margin-top: 7px; padding: 9px; border: none; border-radius: 8px; background: #db2777; color: #fff; font-size: 13px; font-weight: 700; font-family: inherit; cursor: pointer; }
     .item-product-sel { width: 100%; margin-bottom: 10px; border: 1.5px solid var(--border);border-radius: 8px;font-size: 14px;color: var(--text);outline: none;transition: border-color .2s;background: #fff;}
     .item-fields { display: grid; grid-template-columns: 80px 1fr; gap: 10px; align-items: end; }
     .item-field label { font-size: 11px; font-weight: 600; color: var(--muted); display: block; margin-bottom: 4px; }
@@ -398,6 +407,8 @@
 <!-- TAB: BUAT FAKTUR -->
 <div class="tab-content active" id="tab-new">
 
+  <button type="button" class="promo-banner" id="promo-banner" style="display:none" onclick="lihatPromoBonus()"></button>
+
   <div class="card">
     <div class="card-header">Info Faktur</div>
     <div class="card-body">
@@ -486,8 +497,11 @@
   <div style="padding:16px 16px 0;">
     <input type="text" id="search-products" placeholder="🔍 Cari nama produk..." oninput="renderProductList(true)"
       style="width:100%;padding:10px 12px;border:1.5px solid var(--border);border-radius:8px;font-size:14px;outline:none;">
+    <label id="promo-only-wrap" style="display:none;align-items:center;gap:8px;margin-top:10px;font-size:13px;font-weight:600;color:#9d174d;cursor:pointer;">
+      <input type="checkbox" id="promo-only" onchange="renderProductList(true)" style="width:18px;height:18px;margin:0;"> <span id="promo-only-label"></span>
+    </label>
   </div>
-  <div class="card" style="margin-top:12px;">
+  <div class="card" style="margin-top:12px;" id="product-list-card">
     <div id="product-list-container">
       <div class="empty-state"><div class="icon">📦</div><h4>Memuat...</h4></div>
     </div>
@@ -754,7 +768,7 @@
     try {
       // Semua query yang tidak saling bergantung dijalankan bersamaan
       const results = await Promise.all([
-        loadProducts(), loadCustomers(), loadHistory(), loadOmzetBar(), loadDiscountRules(),
+        loadProducts(), loadCustomers(), loadHistory(), loadOmzetBar(), loadDiscountRules(), loadBonusPromos(),
         initAbsenTabVisibility(),   // tombol 📍 Absen di tab Hari Ini ikut setting ini
         // Jadwal kunjungan masih uji coba: cuma aktif untuk akun yang dipilih di
         // jadwal-kunjungan.html (app_settings.jadwal_tab_visible_for = user id / 'all').
@@ -762,6 +776,7 @@
         isJadwalEnabled(),
       ]);
       jadwalEnabled = results[results.length - 1];
+      renderPromoBanner();
       addItem();
       initAbsenSelect();
 
@@ -888,6 +903,161 @@
     const { data } = await fetchAll(() => supabase.from('products').select('id,name,sku,price,price_shopee,cost,stock_quantity,unit').eq('is_active', true).order('name'));
     products = data || [];
     productById = new Map(products.map(p => [p.id, p]));
+  }
+
+  // ── PROMO BONUS (12+1) ────────────────────────────────────────────────────
+  // Daftar promo dari discounts.html (product_bonus_promos, migration53). Di sini cuma
+  // PENGINGAT: bonusnya tetap baris 🎁 Bonus biasa supaya stok terpotong, dan tidak ada
+  // yang ditambahkan ke faktur tanpa ditekan sales. Baris bonus yang masih dalam jatah
+  // promo otomatis Rp 0 (bonusGratis); di luar itu harga normal, admin yang memutuskan.
+  let promoByProduct = new Map();   // product_id → { buy_qty, free_qty }
+
+  async function loadBonusPromos() {
+    const { data, error } = await fetchAll(() => supabase.from('product_bonus_promos')
+      .select('product_id,buy_qty,free_qty').eq('is_active', true).order('product_id'));
+    if (error) { console.error('Promo bonus:', error.message); return; }   // promo gagal dimuat ≠ faktur tidak bisa dibuat
+    promoByProduct = new Map((data || []).map(p => [p.product_id, p]));
+  }
+
+  function promoTag(productId) {
+    const p = promoByProduct.get(productId);
+    return p ? `🎁 ${p.buy_qty}+${p.free_qty}` : '';
+  }
+
+  function renderPromoBanner() {
+    const n = products.filter(p => promoByProduct.has(p.id)).length;
+    const el = document.getElementById('promo-banner');
+    el.style.display = n ? '' : 'none';
+    el.innerHTML = `<span>🎁 <b>${n} barang</b> lagi ada promo bonus</span><b>Lihat ›</b>`;
+    document.getElementById('promo-only-wrap').style.display = n ? 'flex' : 'none';
+    document.getElementById('promo-only-label').textContent = `🎁 Cuma yang lagi promo bonus (${n})`;
+  }
+
+  function lihatPromoBonus() {
+    document.getElementById('search-products').value = '';
+    document.getElementById('promo-only').checked = true;
+    switchTab('tab-products');
+    renderProductList(true);
+    document.getElementById('promo-only-wrap').scrollIntoView({ block: 'center' });
+  }
+
+  // Tiap baris reguler berpromo: jatah bonus (kelipatan) vs qty baris 🎁 Bonus produk yang sama
+  function statusPromo(scopeSel) {
+    const semua = [...document.querySelectorAll(`${scopeSel} .item-row`)];
+    const qtyOf = r => parseFloat(r.querySelector('.item-qty-input')?.value) || 0;
+    return semua
+      .filter(r => r.dataset.bonus !== '1' && promoByProduct.has(r.dataset.productId))
+      .map(row => {
+        const pid = row.dataset.productId;
+        const promo = promoByProduct.get(pid);
+        const qty = qtyOf(row);
+        const jatah = Math.floor(qty / promo.buy_qty) * promo.free_qty;
+        const ada = semua.filter(r => r.dataset.bonus === '1' && r.dataset.productId === pid)
+          .reduce((s, r) => s + qtyOf(r), 0);
+        const prod = productById.get(pid) || editProductById.get(pid);
+        return { row, pid, promo, qty, jatah, ada, nama: prod?.name || 'Produk', unit: prod?.unit || 'pcs' };
+      });
+  }
+
+  // Bonus otomatis Rp 0 cuma selama total bonus produk itu tidak melebihi jatah promonya —
+  // supaya centang 🎁 Bonus tidak bisa menggratiskan sembarang barang.
+  function bonusGratis(row) {
+    const pid = row.dataset.productId;
+    if (row.dataset.bonus !== '1' || !pid) return false;
+    if (!promoByProduct.has(pid)) {
+      // Promonya sudah dimatikan setelah faktur dibuat: yang sudah tersimpan Rp 0 tetap Rp 0
+      return row.dataset.gratisPid === pid
+        && (parseFloat(row.querySelector('.item-qty-input').value) || 0) <= Number(row.dataset.gratisQty);
+    }
+    const st = statusPromo('#' + row.parentElement.id).find(x => x.pid === pid);
+    return !!st && st.ada <= st.jatah;
+  }
+
+  function renderPromoHints(scopeSel) {
+    document.querySelectorAll(`${scopeSel} .item-row`).forEach(row => {
+      row.querySelector('.item-promo').innerHTML = row.dataset.bonus !== '1' || !row.dataset.productId ? ''
+        : row.dataset.gratis === '1'
+          ? '<div class="promo-hint ok">🎁 Gratis, harga otomatis Rp 0.</div>'
+          : '<div class="promo-hint over">Di luar jatah promo: masih harga normal, admin yang menentukan saat verifikasi.</div>';
+    });
+    statusPromo(scopeSel).forEach(({ row, promo, qty, jatah, ada, unit }) => {
+      const u = escapeHtml(unit);
+      const judul = `🎁 Promo ${promo.buy_qty}+${promo.free_qty}`;
+      let cls = '', isi;
+      if (ada > jatah) {
+        cls = 'over';
+        isi = `${judul}: bonus diinput ${ada} ${u}, padahal jatahnya ${jatah} ${u}. Cek lagi qty-nya.`;
+      } else if (jatah > ada) {
+        cls = 'due';
+        isi = `${judul}: toko dapat gratis ${jatah} ${u}${ada ? `, baru diinput ${ada}` : ', belum diinput'}.
+          <button type="button" onclick="tambahBonusPromo(this)">+ Tambah bonus ${jatah - ada} ${u}</button>`;
+      } else {
+        const kurang = promo.buy_qty - (qty % promo.buy_qty);
+        cls = jatah ? 'ok' : '';
+        isi = jatah
+          ? `✅ ${judul}: bonus ${ada} ${u} sudah diinput.`
+          : `${judul}: beli ${promo.buy_qty} gratis ${promo.free_qty}. Tambah ${kurang} ${u} lagi untuk dapat bonus.`;
+      }
+      const el = row.querySelector('.item-promo');
+      if (el) el.innerHTML = `<div class="promo-hint ${cls}">${isi}</div>`;
+    });
+  }
+
+  function tambahBonusPromo(btn) {
+    const row = btn.closest('.item-row');
+    const diEdit = !!row.closest('#edit-items-list');
+    const scope = diEdit ? '#edit-items-list' : '#items-list';
+    const st = statusPromo(scope).find(x => x.row === row);
+    const kurang = st ? st.jatah - st.ada : 0;
+    if (kurang <= 0) return;
+
+    const barisBonus = [...document.querySelectorAll(`${scope} .item-row`)]
+      .find(r => r.dataset.bonus === '1' && r.dataset.productId === st.pid);
+    if (barisBonus) {
+      const q = barisBonus.querySelector('.item-qty-input');
+      q.value = (parseFloat(q.value) || 0) + kurang;
+      recalcRowsOf(barisBonus);
+    } else if (diEdit) {
+      addEditItem(st.pid, kurang, true);
+    } else {
+      addItem();
+      const baru = document.querySelector('#items-list .item-row:last-child');
+      setRowBonus(baru, true);   // sebelum produk dipilih, supaya modal produk kembar tidak muncul
+      baru.querySelector('.item-product-sel').tomselect.setValue(st.pid);
+      baru.querySelector('.item-qty-input').value = kurang;
+      recalcItem();
+    }
+    showToast(`🎁 Bonus ${kurang} ${st.unit} ditambahkan`);
+  }
+
+  // Pengingat terakhir sebelum simpan. false = sales mau balik melengkapi bonusnya.
+  function konfirmasiBonusKurang(scopeSel) {
+    const kurang = statusPromo(scopeSel).filter(x => x.jatah > x.ada);
+    if (!kurang.length) return true;
+    return showConfirm('🎁 Bonus promo belum lengkap:\n\n' +
+      kurang.map(x => `• ${x.nama} (${x.promo.buy_qty}+${x.promo.free_qty}): kurang ${x.jatah - x.ada} ${x.unit}`).join('\n') +
+      '\n\nOK = simpan TANPA bonus itu\nBatal = kembali untuk menambahkan');
+  }
+
+  // Item faktur tersimpan yang merupakan bonus. Sebelum admin menjadikan harganya Rp 0,
+  // satu-satunya tanda di database adalah baris BONUS di catatan — tanpa ini baris bonus
+  // terbaca sebagai baris reguler kembar saat faktur dibuka lagi.
+  function cariItemBonus(items, notes) {
+    const hasil = new Set(items.filter(it => Number(it.subtotal) === 0));
+    const baris = (notes || '').split('\n').find(l => l.startsWith(BONUS_NOTE_PREFIX));
+    if (!baris) return hasil;
+    let sisa = ', ' + baris.slice(BONUS_NOTE_PREFIX.length) + ', ';
+    const nama = it => it.products?.name || productById.get(it.product_id)?.name || '';
+    const label = (it, n) => `, ${n} ${Number(it.quantity)} ${productById.get(it.product_id)?.unit || 'pcs'}, `;
+    // Yang sudah Rp 0 lebih dulu, supaya catatannya tidak dipakai menandai baris reguler
+    [...hasil, ...items.filter(it => !hasil.has(it))].forEach(it => {
+      // Edit faktur versi lama memotong nama di " (" saat menulis catatan
+      const cocok = [label(it, nama(it)), label(it, nama(it).split(' (')[0].trim())].find(l => sisa.includes(l));
+      if (!cocok) return;
+      sisa = sisa.replace(cocok, () => ', ');
+      hasil.add(it);
+    });
+    return hasil;
   }
 
   let discountRulesByProduct = {};
@@ -1429,7 +1599,8 @@
     const el = document.getElementById('product-list-container');
     const search = (document.getElementById('search-products')?.value || '').toLowerCase();
     const searchWords = search.split(/\s+/).filter(Boolean);
-    const filtered = products.filter(p => searchWords.every(w => p.name.toLowerCase().includes(w)));
+    const promoOnly = document.getElementById('promo-only').checked;
+    const filtered = products.filter(p => (!promoOnly || promoByProduct.has(p.id)) && searchWords.every(w => p.name.toLowerCase().includes(w)));
     if (!filtered.length) {
       el.innerHTML = `<div class="empty-state"><div class="icon">📦</div><h4>${search ? 'Produk tidak ditemukan' : 'Tidak ada produk'}</h4></div>`;
       return;
@@ -1458,7 +1629,7 @@
               }${rules.length > 2 ? `<span style="font-size:10px;color:#94a3b8;">+${rules.length - 2} lagi</span>` : ''}</div>`
             : '';
           return `<tr style="border-bottom:1px solid #f1f5f9;">
-            <td style="padding:9px 14px;">${escapeHtml(p.name)}${discBadges}</td>
+            <td style="padding:9px 14px;">${escapeHtml(p.name)}${promoTag(p.id) ? ` <span class="promo-tag">${promoTag(p.id)}</span>` : ''}${discBadges}</td>
             <td style="text-align:center;padding:9px 8px;white-space:nowrap;">${p.stock_quantity} ${p.unit || 'pcs'}</td>
             <td style="text-align:right;padding:9px 14px;font-weight:600;white-space:nowrap;">${belumAdaHargaJual(p) ? '<span style="color:#92400e;font-size:11.5px">Harga menyusul</span>' : formatCurrency(p.price)}</td>
             <td style="text-align:right;padding:9px 14px;color:#64748b;white-space:nowrap;">${belumAdaHargaJual(p) ? '—' : formatCurrency(hargaLusin)}</td>
@@ -1647,8 +1818,9 @@
       addItem();
     } else {
       // Faktur yang ditolak bisa berisi baris kembar yang sah (bonus), jadi modal duplikat
-      // dimatikan selama penyalinan. Subtotal 0 = harga sudah dijadikan Rp 0 admin = bonus.
+      // dimatikan selama penyalinan. Bonus dikenali dari subtotal 0 / baris BONUS di catatan.
       suppressDupCheck = true;
+      const itemBonus = cariItemBonus(items, inv.notes);
       try {
         items.forEach(it => {
           addItem();
@@ -1661,7 +1833,7 @@
           }
           lastRow.querySelector('.item-qty-input').value = it.quantity;
           lastRow.querySelector('.item-price-input').value = it.price;
-          if (Number(it.subtotal) === 0) setRowBonus(lastRow, true);
+          if (itemBonus.has(it)) setRowBonus(lastRow, true);
           else recalcItem(lastRow.id.replace('item-', ''));
         });
       } finally {
@@ -1678,9 +1850,9 @@
   // ─────────────────────────────────────────────────────────────────────────
   // BONUS & PRODUK KEMBAR
   // Bonus (mis. beli 12 gratis 1) diinput sebagai baris kedua produk yang sama atau
-  // produk lain, supaya stok tetap terpotong. Admin yang menjadikan harganya Rp 0 saat
-  // verifikasi. Di sini baris bonus cuma DITANDAI (badge + baris di catatan faktur) —
-  // tidak ada kolom baru di database, harga & subtotal tidak diubah.
+  // produk lain, supaya stok tetap terpotong. Dalam jatah promo (bonusGratis) harganya
+  // otomatis Rp 0; di luar itu cuma DITANDAI (badge + baris di catatan faktur) dan admin
+  // yang menjadikannya Rp 0 saat verifikasi. Tidak ada kolom baru di database.
   // Baris reguler kembar (bukan bonus) ditanyakan lewat modal supaya double input
   // tidak lolos diam-diam.
   // ─────────────────────────────────────────────────────────────────────────
@@ -1786,6 +1958,7 @@
         <option value="">— Pilih Produk —</option>
       </select>
       <div class="item-disc-badges" style="margin:4px 0 0;display:flex;flex-wrap:wrap;gap:4px"></div>
+      <div class="item-promo"></div>
       <div class="item-fields" style="display:grid;grid-template-columns:80px 1fr;gap:10px;align-items:start;">
         <div class="item-field">
           <label>Qty</label>
@@ -1812,7 +1985,7 @@
     div.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
     const sel = div.querySelector('.item-product-sel');
-    createProductTomSelect(sel, products, () => updateItemPrice(sel), { blockNoPrice: true });
+    createProductTomSelect(sel, products, () => updateItemPrice(sel), { blockNoPrice: true, tagOf: promoTag });
 
     recalcTotal();
   }
@@ -1824,7 +1997,7 @@
       if (sel && sel.tomselect) sel.tomselect.destroy();
       el.remove();
     }
-    recalcTotal();
+    recalcItem();   // hapus baris reguler bisa menghilangkan jatah bonus baris lain
   }
 
   function updateItemPrice(sel) {
@@ -1869,7 +2042,17 @@
 
     const productId = row.dataset.productId;
     const basePrice = Number(row.dataset.basePrice) || 0;
-    if (productId && basePrice > 0) applyItemDiscount(row, productId, basePrice, qty, customerId, rows);
+    const gratis = bonusGratis(row);
+    row.dataset.gratis = gratis ? '1' : '0';
+    if (gratis) {
+      row.querySelector('.item-price-input').value = 0;
+      row.querySelector('.item-disc-badges').innerHTML = '';
+      const origEl = row.querySelector('.item-price-original');
+      origEl.textContent = `Harga normal: ${formatCurrency(basePrice)}`;
+      origEl.style.display = 'block';
+      row.dataset.discType = 'percent';
+      row.dataset.disc = row.dataset.disc2 = 0;
+    } else if (productId && basePrice > 0) applyItemDiscount(row, productId, basePrice, qty, customerId, rows);
 
     const errEl = row.querySelector('.qty-error');
     if (errEl) {
@@ -1887,7 +2070,7 @@
     // ke rupiah untuk ditampilkan). Kalau diturunkan dari sana ada dua pembulatan
     // dan hasilnya beda Rp 100 dari invoices.html pada ~14% kombinasi.
     const hargaKatalog = basePrice || parseFormattedNumber(row.querySelector('.item-price-input').value) || 0;
-    const sub = hitungSubtotalBaris(qty, hargaKatalog, row.dataset.discType || 'percent',
+    const sub = gratis ? 0 : hitungSubtotalBaris(qty, hargaKatalog, row.dataset.discType || 'percent',
                                     Number(row.dataset.disc) || 0, Number(row.dataset.disc2) || 0);
     const subInput = document.getElementById(subPrefix + row.id.replace(/^(edit-)?item-/, ''));
     if (subInput) subInput.value = Number(sub).toLocaleString('id-ID');
@@ -1901,6 +2084,7 @@
     const rows = cartRows('#items-list');
     document.querySelectorAll('#items-list .item-row')
       .forEach(row => _recalcOneRow(row, 'sub-', customerId, rows));
+    renderPromoHints('#items-list');
     recalcTotal();
   }
 
@@ -1948,7 +2132,8 @@ function recalcTotal() {
       const sel = row.querySelector('.item-product-sel');
       const qty      = parseFloat(row.querySelector('.item-qty-input').value) || 0;
       const price    = parseFormattedNumber(row.querySelector('.item-price-input').value) || 0;
-      const subtotal = parseFormattedNumber(row.querySelector('.item-subtotal-input')?.value) || (qty * price);
+      const gratis   = row.dataset.gratis === '1';   // bonus dalam jatah promo → Rp 0
+      const subtotal = gratis ? 0 : parseFormattedNumber(row.querySelector('.item-subtotal-input')?.value) || (qty * price);
       if (!sel.value) continue;
       if (qty <= 0) { showToast('Qty harus lebih dari 0', 'error'); btn.disabled = false; btn.textContent = 'Kirim Faktur'; return; }
       const opt = sel.options[sel.selectedIndex];
@@ -1972,7 +2157,7 @@ function recalcTotal() {
       if (qty > stock) { showToast(`Stok "${opt.text.split(' (')[0]}" tidak cukup (stok: ${stock})`, 'error'); btn.disabled = false; btn.textContent = 'Kirim Faktur'; return; }
       // Harga katalog asli + diskon dicatat terpisah (bukan cuma harga baru) supaya
       // laporan tetap bisa lihat margin & diskon yang sebenarnya diterapkan
-      const basePrice = Number(row.dataset.basePrice) || price;
+      const basePrice = row.dataset.gratis === '1' ? 0 : Number(row.dataset.basePrice) || price;
       items.push({
         product_id: sel.value,
         product_name: opt.text.split(' (Stok:')[0].trim(),
@@ -1998,6 +2183,8 @@ function recalcTotal() {
         btn.disabled = false; btn.textContent = 'Kirim Faktur'; return;
       }
     }
+
+    if (!konfirmasiBonusKurang('#items-list')) { btn.disabled = false; btn.textContent = 'Kirim Faktur'; return; }
 
     const total = items.reduce((s, i) => s + i.subtotal, 0);
     const finalNotes = gabungCatatanBonus(notes, bonusItems);
@@ -2134,8 +2321,8 @@ function recalcTotal() {
       if (items.length === 0) {
         addEditItem();
       } else {
-        // Subtotal 0 = harga sudah dijadikan Rp 0 admin = baris bonus
-        items.forEach(it => addEditItem(it.product_id, it.quantity, Number(it.subtotal) === 0));
+        const itemBonus = cariItemBonus(items, inv.notes);
+        items.forEach(it => addEditItem(it.product_id, it.quantity, itemBonus.has(it), Number(it.subtotal) === 0));
       }
     } finally {
       editItemsLoading = false;
@@ -2145,7 +2332,7 @@ function recalcTotal() {
     openModal('modal-edit');
   }
 
-  function addEditItem(productId = null, qty = 1, isBonus = false) {
+  function addEditItem(productId = null, qty = 1, isBonus = false, sudahGratis = false) {
     const id = ++editItemCount;
     // Produk sudah dipilih langsung di HTML, bukan lewat ts.setValue() — setValue
     // ikut merender ulang daftar dropdown, terasa kalau faktur berisi puluhan item.
@@ -2167,6 +2354,7 @@ function recalcTotal() {
         ${existingProd ? `<option value="${existingProd.id}" selected>${escapeHtml(existingProd.name)}</option>` : ''}
       </select>
       <div class="item-disc-badges" style="margin:4px 0 0;display:flex;flex-wrap:wrap;gap:4px"></div>
+      <div class="item-promo"></div>
       <div class="item-fields" style="display:grid;grid-template-columns:80px 1fr;gap:10px;align-items:start;">
         <div class="item-field">
           <label>Qty</label>
@@ -2193,10 +2381,11 @@ function recalcTotal() {
       div.dataset.bonus = '1';
       div.classList.add('is-bonus');
       div.querySelector('.bonus-cb').checked = true;
+      if (sudahGratis) { div.dataset.gratisPid = productId; div.dataset.gratisQty = qty; }
     }
 
     const sel = div.querySelector('.item-product-sel');
-    const ts = createProductTomSelect(sel, editProducts, () => updateEditItemPrice(sel, id));
+    const ts = createProductTomSelect(sel, editProducts, () => updateEditItemPrice(sel, id), { tagOf: promoTag });
     editItemTomSelects[id] = ts;
 
     if (existingProd) updateEditItemPrice(sel, id);
@@ -2211,7 +2400,7 @@ function recalcTotal() {
       }
       el.remove();
     }
-    recalcEditTotal();
+    recalcEditItem();   // hapus baris reguler bisa menghilangkan jatah bonus baris lain
   }
 
   function updateEditItemPrice(sel, id) {
@@ -2246,6 +2435,7 @@ function recalcTotal() {
     const rows = cartRows('#edit-items-list');
     document.querySelectorAll('#edit-items-list .item-row')
       .forEach(row => _recalcOneRow(row, 'edit-sub-', customerId, rows));
+    renderPromoHints('#edit-items-list');
     recalcEditTotal();
   }
 
@@ -2333,7 +2523,7 @@ function recalcTotal() {
         showToast(`Harga jual "${opt.text.split(' (')[0]}" belum diisi admin — hapus barang ini dari faktur`, 'error');
         btn.disabled = false; btn.textContent = '💾 Simpan Perubahan'; return;
       }
-      const basePrice = Number(row.dataset.basePrice) || price;
+      const basePrice = row.dataset.gratis === '1' ? 0 : Number(row.dataset.basePrice) || price;
       items.push({
         product_id:      sel.value,
         product_name:    opt.text.split(' (')[0].trim(),
@@ -2379,6 +2569,8 @@ function recalcTotal() {
         return;
       }
     }
+
+    if (!konfirmasiBonusKurang('#edit-items-list')) { btn.disabled = false; btn.textContent = '💾 Simpan Perubahan'; return; }
 
     showFullLoading('Menyimpan perubahan faktur & memperbarui stok...');
     try {

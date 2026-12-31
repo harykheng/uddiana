@@ -117,6 +117,7 @@
       </div>
       <div class="topbar-right">
         <button class="btn btn-ghost" onclick="openAddGroup()" style="margin-right:4px">+ Tambah Grup Varian</button>
+        <button class="btn btn-ghost" onclick="openPromo()" style="margin-right:4px">🎁 Promo Bonus</button>
         <button class="btn btn-ghost" onclick="openStoreRules()" style="margin-right:4px">🏪 Harga Khusus Toko</button>
         <button class="btn btn-primary" onclick="openAddRule()">+ Tambah Aturan Diskon</button>
         <div class="user-avatar">A</div>
@@ -132,6 +133,29 @@
           <strong>Cara kerja:</strong> Saat produk dipilih di faktur, diskon otomatis diterapkan jika syarat terpenuhi.
           Bisa diatur per <strong>produk tunggal</strong> atau per <strong>grup varian</strong> (misal: Produk A no 1, 2, 3 — diskon jika total semua varian ≥ 12 pcs).
           Aturan grup dievaluasi ulang setiap kali qty berubah di faktur.
+        </div>
+      </div>
+
+      <!-- ══ CARD: PROMO BONUS (12+1) ══ -->
+      <div class="card" style="margin-bottom:20px">
+        <div class="card-header">
+          <h3>🎁 Promo Bonus <span id="promo-count" class="badge badge-info" style="margin-left:8px">0</span></h3>
+          <button class="btn btn-ghost btn-sm" onclick="openPromo()">+ Tambah Promo</button>
+        </div>
+        <div class="table-wrap" style="max-height:360px;overflow-y:auto">
+          <table>
+            <thead>
+              <tr>
+                <th>Produk</th>
+                <th style="text-align:center">Promo</th>
+                <th style="text-align:center">Status</th>
+                <th style="width:260px">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="promo-table">
+              <tr><td colspan="4" class="text-center text-muted" style="padding:30px">Memuat data...</td></tr>
+            </tbody>
+          </table>
         </div>
       </div>
 
@@ -211,6 +235,44 @@
       </div>
 
     </main>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     MODAL: PROMO BONUS
+════════════════════════════════════════════════════════════ -->
+<div class="modal-overlay" id="modal-promo">
+  <div class="modal" style="max-width:540px">
+    <div class="modal-header">
+      <h3 id="modal-promo-title">Tambah Promo Bonus</h3>
+      <button class="modal-close" onclick="closeModal('modal-promo')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label>Produk *</label>
+        <select id="promo-products" multiple></select>
+        <div class="form-hint" id="promo-products-hint">Bisa pilih banyak sekaligus. Produk yang sudah punya promo akan diganti dengan yang ini.</div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Beli (pcs) *</label>
+          <input type="number" id="promo-buy" value="12" min="1" step="1" oninput="updatePromoHint()">
+        </div>
+        <div class="form-group">
+          <label>Gratis (pcs) *</label>
+          <input type="number" id="promo-free" value="1" min="1" step="1" oninput="updatePromoHint()">
+        </div>
+      </div>
+      <div class="form-hint" id="promo-hint" style="font-size:12.5px;margin:0 0 12px"></div>
+      <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:400">
+        <input type="checkbox" id="promo-active" checked style="width:16px;height:16px">
+        <span>Promo <strong>aktif</strong> (tampil di HP sales)</span>
+      </label>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modal-promo')">Batal</button>
+      <button class="btn btn-primary" id="btn-save-promo" onclick="savePromo()">💾 Simpan Promo</button>
+    </div>
   </div>
 </div>
 
@@ -444,7 +506,7 @@
     const auth = await requireAdmin();
     if (!auth) return;
     updateSidebarUser(auth.profile);
-    await Promise.all([loadProducts(), loadGroups(), loadCustomers(), loadRules()]);
+    await Promise.all([loadProducts(), loadGroups(), loadCustomers(), loadRules(), loadPromos()]);
     renderRules();   // ulang: pembanding %↔Rp butuh harga produk, yang bisa termuat setelah aturan
   }
 
@@ -500,6 +562,112 @@
       maxOptions: 300,
       dropdownParent: 'body',
     });
+  }
+
+  /* ─── PROMO BONUS (12+1) ─────────────────────────── */
+  // Daftar promo untuk pengingat di sales.html (product_bonus_promos, migration53).
+  // Tidak menyentuh aturan diskon maupun harga.
+  let allPromos     = [];
+  let promoSelect   = null;
+  let editPromoId   = null;   // null = tambah
+
+  async function loadPromos() {
+    const { data, error } = await fetchAll(() => supabase.from('product_bonus_promos')
+      .select('*, products(name)').order('created_at', { ascending: false }).order('id'));
+    if (error) {
+      document.getElementById('promo-table').innerHTML =
+        `<tr><td colspan="4" class="text-center text-muted" style="padding:24px">Gagal memuat promo bonus: ${escapeHtml(error.message)}<br>Kalau tabelnya belum ada, jalankan <b>supabase_migration53.sql</b> dulu.</td></tr>`;
+      return;
+    }
+    allPromos = data || [];
+    document.getElementById('promo-count').textContent = allPromos.filter(p => p.is_active).length;
+    document.getElementById('promo-table').innerHTML = allPromos.length ? allPromos.map(p => `
+      <tr style="${p.is_active ? '' : 'opacity:.55'}">
+        <td><strong>${escapeHtml(p.products?.name || '—')}</strong></td>
+        <td style="text-align:center"><span class="badge" style="background:#fce7f3;color:#9d174d">${p.buy_qty}+${p.free_qty}</span></td>
+        <td style="text-align:center"><span class="badge ${p.is_active ? 'badge-success' : 'badge-gray'}">${p.is_active ? 'Aktif' : 'Nonaktif'}</span></td>
+        <td><div class="table-actions">
+          <button class="btn btn-ghost btn-sm" onclick="togglePromo('${p.id}')">${p.is_active ? 'Nonaktifkan' : 'Aktifkan'}</button>
+          <button class="btn btn-ghost btn-sm" onclick="openPromo('${p.id}')">✏️ Edit</button>
+          <button class="btn btn-danger btn-sm" onclick="deletePromo('${p.id}')">Hapus</button>
+        </div></td>
+      </tr>`).join('')
+      : '<tr><td colspan="4" class="text-center text-muted" style="padding:24px">Belum ada promo. Contoh: 12+1 = beli 12 gratis 1, sales otomatis diingatkan saat input faktur.</td></tr>';
+  }
+
+  function openPromo(id = null) {
+    const p = id ? allPromos.find(x => x.id === id) : null;
+    editPromoId = p ? p.id : null;
+    document.getElementById('modal-promo-title').textContent = p ? 'Edit Promo Bonus' : 'Tambah Promo Bonus';
+    if (!promoSelect) {
+      promoSelect = new TomSelect('#promo-products', {
+        plugins: ['remove_button'], placeholder: '— Cari & pilih produk —', maxOptions: 300, dropdownParent: 'body',
+      });
+    }
+    promoSelect.enable();
+    promoSelect.clear(true);
+    promoSelect.clearOptions();
+    promoSelect.addOptions(allProducts.map(x => ({ value: x.id, text: x.name })));
+    if (p) {
+      promoSelect.addOption({ value: p.product_id, text: p.products?.name || '—' });   // bisa sudah nonaktif
+      promoSelect.setValue([p.product_id], true);
+      promoSelect.disable();
+    }
+    document.getElementById('promo-products-hint').style.display = p ? 'none' : '';
+    document.getElementById('promo-buy').value  = p ? p.buy_qty  : 12;
+    document.getElementById('promo-free').value = p ? p.free_qty : 1;
+    document.getElementById('promo-active').checked = p ? p.is_active : true;
+    updatePromoHint();
+    openModal('modal-promo');
+  }
+
+  function updatePromoHint() {
+    const b = Number(document.getElementById('promo-buy').value), f = Number(document.getElementById('promo-free').value);
+    document.getElementById('promo-hint').innerHTML = b > 0 && f > 0
+      ? `Berlaku kelipatan: beli <b>${b}</b> gratis <b>${f}</b>, beli <b>${b * 2}</b> gratis <b>${f * 2}</b>.` : '';
+  }
+
+  async function savePromo() {
+    const buy_qty  = Number(document.getElementById('promo-buy').value);
+    const free_qty = Number(document.getElementById('promo-free').value);
+    const is_active = document.getElementById('promo-active').checked;
+    const ids = [].concat(promoSelect.getValue() || []).filter(Boolean);
+    if (!ids.length) { showToast('Pilih minimal 1 produk', 'error'); return; }
+    if (!Number.isInteger(buy_qty) || buy_qty < 1 || !Number.isInteger(free_qty) || free_qty < 1) {
+      showToast('Jumlah beli & gratis harus angka bulat minimal 1', 'error'); return;
+    }
+    const btn = document.getElementById('btn-save-promo');
+    setLoading(btn, true);
+    try {
+      const vals = { buy_qty, free_qty, is_active };
+      const { error } = editPromoId
+        ? await supabase.from('product_bonus_promos').update(vals).eq('id', editPromoId)
+        : await supabase.from('product_bonus_promos')
+            .upsert(ids.map(product_id => ({ product_id, ...vals })), { onConflict: 'product_id' });
+      if (error) { showToast('Gagal simpan promo: ' + error.message, 'error'); return; }
+      closeModal('modal-promo');
+      await loadPromos();
+      showToast(`Promo ${buy_qty}+${free_qty} tersimpan`, 'success');
+    } finally {
+      setLoading(btn, false);
+    }
+  }
+
+  async function togglePromo(id) {
+    const p = allPromos.find(x => x.id === id);
+    const { error } = await supabase.from('product_bonus_promos').update({ is_active: !p.is_active }).eq('id', id);
+    if (error) { showToast('Gagal: ' + error.message, 'error'); return; }
+    await loadPromos();
+    showToast(p.is_active ? 'Promo dinonaktifkan' : 'Promo diaktifkan', 'success');
+  }
+
+  async function deletePromo(id) {
+    const p = allPromos.find(x => x.id === id);
+    if (!confirm(`Hapus promo ${p.buy_qty}+${p.free_qty} untuk "${p.products?.name || 'produk ini'}"?`)) return;
+    const { error } = await supabase.from('product_bonus_promos').delete().eq('id', id);
+    if (error) { showToast('Gagal hapus: ' + error.message, 'error'); return; }
+    await loadPromos();
+    showToast('Promo dihapus', 'success');
   }
 
   /* ─── GRUP ───────────────────────────────────────── */
